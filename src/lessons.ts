@@ -7,14 +7,17 @@ import {
   isStack,
   isList,
   isLinked,
+  isTree,
 } from './engine/model'
-import { Columns3, Workflow, Layers3, ListOrdered } from 'lucide-react'
+import { treeValues, validateTree } from './engine/treeData'
+import { Columns3, Workflow, Layers3, ListOrdered, Network } from 'lucide-react'
 
 export const chapters = [
   { name: 'Arrays & Templates', icon: Columns3, color: 'blue' },
   { name: 'Linked Lists', icon: Workflow, color: 'violet' },
   { name: 'Stacks', icon: Layers3, color: 'orange' },
   { name: 'Queues', icon: ListOrdered, color: 'pink' },
+  { name: 'Trees', icon: Network, color: 'mint' },
 ]
 export interface Lesson {
   id: string
@@ -184,6 +187,39 @@ export const lessons = [
     'An urgent print job can go ahead of ordinary jobs. Equal jobs print in arrival order.',
     'Keep each item’s original arrival number when changing its priority.',
   ),
+  lesson(
+    'binary',
+    'Binary Tree',
+    4,
+    'binary',
+    'height',
+    'Follow left and right links from the root to measure paths, count nodes and find leaves.',
+    'In a tree, every node except the root has one parent. Children with the same parent are siblings. A node with children is internal. Its degree counts its children. A binary node has at most two, each the root of its own subtree. Depth counts edges from the root. Height counts the longest downward path to a leaf.',
+    'A folder can contain many folders. In a binary tree each folder has just two possible branches, left and right. Trees with the same shape are similar. Copies also match in data.',
+    'A leaf has height zero. We use −1 for an empty tree. Insert fills the first free link in level order. Delete replaces the first match with the deepest rightmost value and removes that last node.',
+  ),
+  lesson(
+    'traversals',
+    'Tree Traversals',
+    4,
+    'binary',
+    'preorder',
+    'Visit the same tree in different orders using recursion or a queue.',
+    'Pre-order visits the root before both subtrees. In-order visits it between left and right. Post-order visits it after both. These depth-first walks use the call stack. Breadth-first search (BFS) holds the next nodes in a queue and visits one level at a time.',
+    'Walk through a hierarchy of folders. Print each folder name as you enter it for pre-order, or as you leave it for post-order.',
+    'Arriving at a node and printing it can happen at different times. Try in-order on the lecture example. D comes first, even though A is the root.',
+  ),
+  lesson(
+    'bst',
+    'Binary Search Tree',
+    4,
+    'bst',
+    'insertNode',
+    'Compare keys to follow one branch at a time. In-order traversal gives sorted values.',
+    'A binary search tree (BST) has smaller keys throughout the left subtree and larger keys throughout the right. Insert at an empty link. A leaf can be removed directly. A single child takes its parent’s place. With two children, copy the smallest key from the right subtree, then remove its original node.',
+    'Look up a name in an ordered directory. Each comparison rules out a whole section. Try creating the lecture tree with 43, 10, 79, 90, 12, 54, 11, 9, 50.',
+    'Keys are unique here. Inserting sorted keys produces a chain, so a search can take linear time. Delete 50 in the default tree to see its in-order successor.',
+  ),
 ]
 export const byId = (id: string) => lessons.find((l) => l.id === id) ?? lessons[4]
 export const opLabels: Record<Op, string> = {
@@ -209,6 +245,14 @@ export const opLabels: Record<Op, string> = {
   dequeue: 'Dequeue',
   peekRear: 'Peek rear',
   changePriority: 'Change priority',
+  insertNode: 'Insert node',
+  preorder: 'Pre-order',
+  inorder: 'In-order',
+  postorder: 'Post-order',
+  bfs: 'BFS search',
+  height: 'Tree height',
+  leaves: 'Leaf count',
+  degree: 'Tree degree',
 }
 export type Action = Op | 'insertFirst' | 'insertLast' | 'deleteFirst' | 'deleteLast'
 const extra = {
@@ -219,6 +263,24 @@ const extra = {
 }
 export const labels: Record<Action, string> = { ...opLabels, ...extra }
 export function actions(k: Kind): Action[] {
+  if (isTree(k))
+    return [
+      'create',
+      'insertNode',
+      'deleteValue',
+      'search',
+      'bfs',
+      'preorder',
+      'inorder',
+      'postorder',
+      'display',
+      'size',
+      'height',
+      'leaves',
+      'degree',
+      'isEmpty',
+      'clear',
+    ]
   if (isArray(k) || isList(k))
     return [
       'create',
@@ -250,6 +312,12 @@ export function actions(k: Kind): Action[] {
   ]
 }
 export function actionLabel(action: Action, k: Kind) {
+  if (isTree(k)) {
+    if (action === 'search') return k === 'bst' ? 'BST search' : 'DFS search'
+    if (action === 'display') return 'Level-order'
+    if (action === 'size') return 'Node count'
+    if (action === 'deleteValue') return 'Delete node'
+  }
   if (action === 'peek' && !isStack(k) && k !== 'priority') return 'Peek front'
   if (action === 'search' && isList(k)) return 'Search'
   return labels[action]
@@ -257,9 +325,18 @@ export function actionLabel(action: Action, k: Kind) {
 export const needsIndex = (a: Action) =>
   ['access', 'insert', 'update', 'delete', 'changePriority'].includes(a)
 export const needsValue = (a: Action) =>
-  ['insert', 'insertFirst', 'insertLast', 'update', 'search', 'deleteValue', 'push', 'enqueue'].includes(
-    a,
-  )
+  [
+    'insertNode',
+    'bfs',
+    'insert',
+    'insertFirst',
+    'insertLast',
+    'update',
+    'search',
+    'deleteValue',
+    'push',
+    'enqueue',
+  ].includes(a)
 export interface Fields {
   value: string
   index: string
@@ -268,8 +345,16 @@ export interface Fields {
   capacity: string
 }
 export function fieldsFor(s: State, action: Action): Fields {
-  const match = action === 'search' || action === 'deleteValue'
-  const val = match ? s.slots.find((x, i) => i > 0 && x)?.value : undefined
+  const match = action === 'search' || action === 'deleteValue' || action === 'bfs'
+  let val = match ? s.slots.find((x, i) => i > 0 && x)?.value : undefined
+  if (isTree(s.kind)) {
+    const target =
+      action === 'deleteValue'
+        ? s.slots.find((n) => n?.id === s.root)
+        : (s.slots.at(-2) ?? s.slots[0])
+    const suggested = s.type === 'char' ? 'H' : s.kind === 'bst' ? 35 : 8
+    val = match ? (target?.value ?? (s.type === 'char' ? 'A' : 50)) : suggested
+  }
   const ordered =
     s.kind === 'circularQueue'
       ? [...s.slots.slice(s.front), ...s.slots.slice(0, s.front)]
@@ -285,7 +370,7 @@ export function fieldsFor(s: State, action: Action): Fields {
     ),
     index: String(Math.max(0, Math.min(action === 'insert' ? s.size : s.size - 1, 2))),
     priority: '4',
-    values: vals.join(', '),
+    values: (isTree(s.kind) ? treeValues(s) : vals).join(', '),
     capacity: String(action === 'resize' ? Math.max(1, Math.min(16, s.capacity * 2)) : s.capacity),
   }
 }
@@ -298,6 +383,8 @@ function parseValue(raw: string, s: State) {
   const v = raw.trim()
   if (!v) throw Error('Enter a value first.')
   if (s.type === 'char') {
+    if (isTree(s.kind) && v === ',')
+      throw Error('Choose a character other than the comma separator.')
     if (!/^[\x21-\x7e]$/.test(v)) throw Error('Use one printable ASCII character.')
     return v
   }
@@ -337,17 +424,28 @@ export function parseRequest(s: State, a: Action, f: Fields): Request {
     }
     if (op === 'create') {
       const items = f.values.trim() ? f.values.split(',') : []
-      if (items.length > 16) throw Error('The visualization supports up to 16 items.')
+      if (!isTree(s.kind) && items.length > 16)
+        throw Error('The visualization supports up to 16 items.')
       if (s.kind === 'priority') {
-        if (items.some((x) => x.split('@').length > 2)) throw Error('Use value@priority for each item.')
+        if (items.some((x) => x.split('@').length > 2))
+          throw Error('Use value@priority for each item.')
         req.priorities = items.map((x) => integer(x.split('@')[1] ?? '0', 'priority'))
       }
-      req.values = items.map((x) => parseValue(s.kind === 'priority' ? x.split('@')[0] : x, s))
+      req.values = items.map((x) =>
+        s.kind === 'binary' && x.trim().toLowerCase() === 'null'
+          ? 'null'
+          : parseValue(s.kind === 'priority' ? x.split('@')[0] : x, s),
+      )
+      if (isTree(s.kind)) validateTree(s.kind, req.values)
       if (req.capacity && req.values.length > req.capacity)
         throw Error('Choose enough capacity to hold your starting values.')
     }
   }
-  if (s.size >= 16 && (op === 'insert' || op === 'push') && (isLinked(s.kind) || s.kind === 'dynamic'))
+  if (
+    s.size >= 16 &&
+    (op === 'insert' || op === 'insertNode' || op === 'push') &&
+    (isLinked(s.kind) || s.kind === 'dynamic')
+  )
     throw Error('This view supports up to 16 items. Delete one to make room.')
   return req
 }
@@ -359,7 +457,9 @@ export function describe(req: Request) {
   if (req.op === 'create')
     return (
       'Create [' +
-      (req.values ?? []).map((v, i) => (req.priorities ? v + '@' + req.priorities[i] : v)).join(', ') +
+      (req.values ?? [])
+        .map((v, i) => (req.priorities ? v + '@' + req.priorities[i] : v))
+        .join(', ') +
       ']'
     )
   return [

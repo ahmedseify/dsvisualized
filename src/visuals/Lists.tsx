@@ -1,35 +1,8 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import { animate, AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
+import { usePositions, type Positions } from './usePositions'
 import { addr, type Item } from '../engine/model'
 import { type Drawing, ValueText, Arrow, Tag } from './shared'
 
-type Point = { x: number; y: number }
-type Positions = Record<number, Point>
-// One clock interpolates every endpoint and node, even on a mid-move scrub.
-function usePositions(goal: Positions, duration: number) {
-  const [pos, set] = useState(goal)
-  const last = useRef(pos)
-  const key = JSON.stringify(goal)
-  useLayoutEffect(() => {
-    const from = last.current
-    const update = (t: number) => {
-      const next: Positions = {}
-      Object.entries(goal).forEach(([id, b]) => {
-        const a = from[+id] ?? b
-        next[+id] = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
-      })
-      last.current = next
-      set(next)
-    }
-    if (!duration) {
-      update(1)
-      return
-    }
-    const movement = animate(0, 1, { duration, ease: [0.22, 0.72, 0.25, 1], onUpdate: update })
-    return () => movement.stop()
-  }, [key, duration])
-  return { ...goal, ...pos }
-}
 export function listDimensions({ step, req, initial }: Drawing) {
   const k = step.state.kind
   const dbl = k === 'doubly' || k === 'circularDoubly'
@@ -107,7 +80,12 @@ export function ListDrawing(p: Drawing) {
         )
       return (
         <g key={key}>
-          <Arrow d={`M${sx} ${sy} h${dir * 46}`} color={color} marker={marker} duration={duration} />
+          <Arrow
+            d={`M${sx} ${sy} h${dir * 46}`}
+            color={color}
+            marker={marker}
+            duration={duration}
+          />
           <text
             x={sx + dir * 55}
             y={sy + 5}
@@ -198,7 +176,12 @@ export function ListDrawing(p: Drawing) {
                     className="port"
                   />
                   <path d={`M${side} -37 v74`} className="partition" />
-                  <circle cx={(half - 21) * dir} cy={dbl ? -dir * 10 : 0} r="7" className="socket" />
+                  <circle
+                    cx={(half - 21) * dir}
+                    cy={dbl ? -dir * 10 : 0}
+                    r="7"
+                    className="socket"
+                  />
                   <title>{field + ' → ' + addr(n[field])}</title>
                 </g>
               )
@@ -213,7 +196,13 @@ export function ListDrawing(p: Drawing) {
               className="outline-node"
               strokeWidth={highlight ? 3 : 2}
             />
-            <ValueText x={(left + right) / 2} y={0} value={n.value} size={30} max={right - left - 12} />
+            <ValueText
+              x={(left + right) / 2}
+              y={0}
+              value={n.value}
+              size={30}
+              max={right - left - 12}
+            />
             {n !== floating && (
               <>
                 {ends.length > 0 && (

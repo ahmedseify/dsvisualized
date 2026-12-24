@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { Minus, Plus, Scan, Box, CircleAlert } from 'lucide-react'
 import { useReducedMotion, motion } from 'framer-motion'
-import { isLinked, isList, isQueue, isStack, type Step } from '../engine/model'
+import { isLinked, isList, isQueue, isStack, isTree, type Step } from '../engine/model'
+import { TreeDrawing, treeDimensions } from '../visuals/Trees'
 import { useLab, type Entry } from '../store'
 import { ListDrawing, listDimensions } from '../visuals/Lists'
 import { ArrayDrawing, arrayDimensions } from '../visuals/Arrays'
@@ -9,7 +10,15 @@ import { QueueDrawing, queueDimensions } from '../visuals/Queues'
 import { Definitions } from '../visuals/shared'
 import { IconButton } from './UI'
 
-export function Canvas({ step, entry, small = false }: { step: Step; entry: Entry; small?: boolean }) {
+export function Canvas({
+  step,
+  entry,
+  small = false,
+}: {
+  step: Step
+  entry: Entry
+  small?: boolean
+}) {
   const { state: s } = step,
     k = s.kind
   const { addresses, reduced, speed } = useLab((s) => s.prefs)
@@ -21,47 +30,72 @@ export function Canvas({ step, entry, small = false }: { step: Step; entry: Entr
   const duration = system || reduced ? 0 : Math.min(0.65, 0.55 / speed)
   const p = { step, initial: entry.initial, req: entry.req, marker, addresses, duration }
   const list = isList(k)
-  const { w, h } = (list ? listDimensions : isQueue(k) ? queueDimensions : arrayDimensions)(p)
-  const Diagram = list ? ListDrawing : isQueue(k) ? QueueDrawing : ArrayDrawing
-  const minW = fit || w < 880 ? 0 : Math.round(w * (small ? 0.53 : 0.64))
-  const minH = fit || h < 520 ? 0 : Math.round(h * (small ? 0.48 : 0.6))
+  const tree = isTree(k)
+  const { w, h } = (
+    tree ? treeDimensions : list ? listDimensions : isQueue(k) ? queueDimensions : arrayDimensions
+  )(p)
+  const Diagram = tree ? TreeDrawing : list ? ListDrawing : isQueue(k) ? QueueDrawing : ArrayDrawing
+  const minW = fit || w < (tree ? 630 : 880) ? 0 : Math.round(w * (small ? 0.53 : 0.64))
+  const minH = fit || h < (tree ? 530 : 520) ? 0 : Math.round(h * (small ? 0.48 : 0.6))
   const orig = useRef<{ x: number; y: number; left: number; top: number } | null>(null)
   useEffect(() => {
     const el = view.current
     if (!el) return
     el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2
-    el.scrollTop = (el.scrollHeight - el.clientHeight) / 2
+    el.scrollTop = tree && zoom === 1 ? 0 : (el.scrollHeight - el.clientHeight) / 2
   }, [zoom, fit, k])
   useEffect(() => {
     const el = view.current
-    if (!el || orig.current || !list || zoom !== 1 || fit) return
-    const id = step.focus?.at(-1)
-    const pos = id && listDimensions(p).goal[id]
+    if (!el || orig.current || (!list && !tree) || zoom !== 1 || fit) return
+    const id = step.focus?.at(-1) ?? (tree ? s.root : undefined)
+    const pos = id && (tree ? treeDimensions(p) : listDimensions(p)).goal[id]
+    if (tree && pos) {
+      const scale = Math.min(el.scrollWidth / w, el.scrollHeight / h, 1.38)
+      const x = el.scrollWidth / 2 + (pos.x - w / 2) * scale
+      const y = el.scrollHeight / 2 + (pos.y - h / 2) * scale
+      if (
+        x - el.scrollLeft < 48 ||
+        x - el.scrollLeft > el.clientWidth - 48 ||
+        y - el.scrollTop < 45 ||
+        y - el.scrollTop > el.clientHeight - 55
+      )
+        el.scrollTo({
+          left: x - el.clientWidth / 2,
+          top: y - el.clientHeight / 2,
+          behavior: duration ? 'smooth' : 'auto',
+        })
+      return
+    }
     if (pos && el.scrollWidth > el.clientWidth) {
       const x = (pos.x / w) * el.scrollWidth
       if (x - el.scrollLeft > el.clientWidth - 65 || x - el.scrollLeft < 65)
         el.scrollTo({ left: x - el.clientWidth / 2, behavior: duration ? 'smooth' : 'auto' })
     }
-  }, [step])
+  }, [step, addresses, fit, zoom])
   const legends = [
     ['selected', list ? 'Data' : 'Value'],
     [
       'pointer',
-      list
-        ? k === 'doubly' || k === 'circularDoubly'
-          ? 'Prev / next'
-          : 'Next pointer'
-        : isLinked(k)
-          ? 'Link'
-          : 'Pointer',
+      tree
+        ? 'Child link'
+        : list
+          ? k === 'doubly' || k === 'circularDoubly'
+            ? 'Prev / next'
+            : 'Next pointer'
+          : isLinked(k)
+            ? 'Link'
+            : 'Pointer',
     ],
-    ...(step.tone === 'deleted'
-      ? [['deleted', 'Removed']]
-      : step.tone === 'examined'
-        ? [['examined', 'Examining']]
-        : step.tone === 'inserted' || ['insert', 'push', 'enqueue', 'create'].includes(entry.req.op)
-          ? [['inserted', list ? 'New node' : 'Inserted']]
-          : []),
+    ...(tree && step.visited?.length && step.tone !== 'deleted'
+      ? [['inserted', 'Visited']]
+      : step.tone === 'deleted'
+        ? [['deleted', 'Removed']]
+        : step.tone === 'examined'
+          ? [['examined', 'Examining']]
+          : step.tone === 'inserted' ||
+              ['insert', 'push', 'enqueue', 'create', 'insertNode'].includes(entry.req.op)
+            ? [['inserted', list || tree ? 'New node' : 'Inserted']]
+            : []),
   ]
   const readout = step.status === 'error' || !!step.output?.length || !!step.calc
   return (
@@ -70,7 +104,12 @@ export function Canvas({ step, entry, small = false }: { step: Step; entry: Entr
         'canvas ' +
         (small ? 'small ' : '') +
         (step.status === 'error' ? 'failed ' : '') +
-        (isStack(k) || k === 'circularQueue' || step.buffer ? 'tall' : '')
+        ((tree && w < 630 && h < 530 && zoom === 1) ||
+        isStack(k) ||
+        k === 'circularQueue' ||
+        step.buffer
+          ? 'tall'
+          : '')
       }
     >
       <div className="canvas-top">
@@ -141,12 +180,17 @@ export function Canvas({ step, entry, small = false }: { step: Step; entry: Entr
       >
         <div
           className="artboard"
-          style={{
-            width: Math.max(1, zoom) * 100 + '%',
-            height: Math.max(1, zoom) * 100 + '%',
-            minWidth: minW * zoom,
-            minHeight: minH * zoom,
-          }}
+          style={
+            {
+              width: Math.max(1, zoom) * 100 + '%',
+              height: Math.max(1, zoom) * 100 + '%',
+              minWidth: minW * zoom,
+              minHeight: minH * zoom,
+              '--diagram-width': Math.min(1, zoom) * 100 + '%',
+              '--diagram-max-width': w * 1.38 * zoom + 'px',
+              '--diagram-max-height': h * 1.38 * zoom + 'px',
+            } as CSSProperties
+          }
         >
           <motion.svg
             className="diagram"
@@ -155,12 +199,6 @@ export function Canvas({ step, entry, small = false }: { step: Step; entry: Entr
             initial={false}
             animate={{ viewBox: `0 0 ${w} ${h}` }}
             transition={{ duration, ease: [0.22, 0.72, 0.25, 1] }}
-            style={{
-              width: Math.min(1, zoom) * 100 + '%',
-              height: Math.min(1, zoom) * 100 + '%',
-              maxWidth: w * 1.38 * zoom,
-              maxHeight: h * 1.38 * zoom,
-            }}
           >
             <Definitions id={marker} />
             <Diagram {...p} />

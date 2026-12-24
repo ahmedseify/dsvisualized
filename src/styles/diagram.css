@@ -104,6 +104,10 @@
 .diagram {
   flex: none;
   overflow: visible;
+  width: var(--diagram-width);
+  height: var(--diagram-width);
+  max-width: var(--diagram-max-width);
+  max-height: var(--diagram-max-height);
 }
 .selected {
   --tone: var(--blue);

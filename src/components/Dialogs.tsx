@@ -191,8 +191,15 @@ function Setup() {
       }}
     >
       <p>
-        Enter {live.kind === 'priority' ? 'value@priority pairs in arrival order' : 'values'} separated
-        by commas. Leave the list blank to start empty. This starts a new undo history.
+        Enter{' '}
+        {live.kind === 'bst'
+          ? 'unique keys in insertion order'
+          : live.kind === 'binary'
+            ? 'level-order values (use null for a missing child)'
+            : live.kind === 'priority'
+              ? 'value@priority pairs in arrival order'
+              : 'values'}{' '}
+        separated by commas. Leave the list blank to start empty. This starts a new undo history.
       </p>
       <OperationFields action="create" kind={live.kind} fields={fields} onChange={set} />
       {issue && (

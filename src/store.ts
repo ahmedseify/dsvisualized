@@ -8,6 +8,7 @@ import {
   isArray,
   isStack,
   isList,
+  isTree,
   isLinked,
 } from './engine/model'
 import { example, result, run, seed } from './engine/run'
@@ -86,7 +87,14 @@ export function preview(
     error: '',
   }
 }
-const start = (lesson: Lesson, type: DataType = 'int') => {
+const start = (
+  lesson: Lesson,
+  type: DataType = lesson.id === 'traversals'
+    ? 'char'
+    : lesson.id === 'templates'
+      ? 'double'
+      : 'int',
+) => {
   const live = example(lesson.kind, type)
   return {
     lesson,
@@ -128,7 +136,7 @@ interface Workbench extends Frame {
 const initialId = typeof location === 'undefined' ? 'singly' : location.hash.slice(2)
 const initial = byId(initialId)
 export const useLab = create<Workbench>((set, get) => ({
-  ...start(initial, initial.id === 'templates' ? 'double' : 'int'),
+  ...start(initial),
   prefs: {
     light: false,
     speed: 1,
@@ -147,7 +155,7 @@ export const useLab = create<Workbench>((set, get) => ({
   playground: false,
   navigate(id, a, type) {
     const lesson = byId(id)
-    const data = start(lesson, type ?? (lesson.id === 'templates' ? 'double' : 'int'))
+    const data = start(lesson, type)
     set({
       ...data,
       modal: null,
@@ -274,6 +282,17 @@ export const useLab = create<Workbench>((set, get) => ({
   },
 }))
 export function randomExample(s: State) {
+  if (isTree(s.kind)) {
+    const pool = Array.from({ length: s.type === 'char' ? 26 : 90 }, (_, i) =>
+      s.type === 'char' ? String.fromCharCode(65 + i) : 10 + i,
+    )
+    return seed(
+      s.kind,
+      Array.from({ length: 7 }, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]),
+      16,
+      s.type,
+    )
+  }
   const size = isLinked(s.kind) ? 4 : Math.min(5, Math.max(1, s.capacity - 1))
   const values = Array.from({ length: size }, () => {
     const n = Math.floor(Math.random() * 90) + 10
@@ -302,7 +321,22 @@ export function prediction(entry: Entry, trace: Trace) {
     distractors = [s.size, s.size + 1, Math.max(0, s.size - 1), s.size + 2].map(String)
   const op = entry.req.op
   if (!invalid) {
-    if (op === 'pop' || op === 'dequeue') {
+    if (
+      isTree(s.kind) &&
+      ['preorder', 'inorder', 'postorder', 'display'].includes(op) &&
+      first.length > 1
+    ) {
+      question = 'Which node value will be printed first?'
+      answer = String(trace.steps.at(-1)!.output![0])
+      distractors = [...first.map((n) => String(n.value)), 'No values']
+      explanation = trace.steps[0].text
+    } else if (isTree(s.kind) && ['height', 'leaves', 'degree'].includes(op)) {
+      question = 'What is the ' + (op === 'leaves' ? 'leaf count' : 'tree ' + op) + '?'
+      const n = Number(trace.steps.at(-1)!.output![0])
+      answer = String(n)
+      distractors = [String(n + 1), String(n > 0 ? n - 1 : n + 2)]
+      explanation = trace.steps[0].text
+    } else if (op === 'pop' || op === 'dequeue') {
       question = 'Which value will be removed?'
       answer = String((isStack(s.kind) ? first.at(-1) : s.slots[s.front])?.value)
       explanation = isStack(s.kind)
@@ -315,7 +349,11 @@ export function prediction(entry: Entry, trace: Trace) {
       question = 'What will the TOP index become?'
       answer = String(end.top)
       explanation =
-        'Push increments the top index from ' + s.top + ' to ' + end.top + ' before storing the value.'
+        'Push increments the top index from ' +
+        s.top +
+        ' to ' +
+        end.top +
+        ' before storing the value.'
     } else if (op === 'enqueue' && s.kind !== 'priority') {
       question = 'Where will REAR move?'
       answer = String(end.rear)

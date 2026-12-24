@@ -384,6 +384,9 @@ kbd {
 .pink {
   color: var(--pink);
 }
+.chapter-icon.mint {
+  color: var(--mint);
+}
 .orange {
   color: var(--orange);
 }

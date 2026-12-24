@@ -14,14 +14,17 @@ const server = await createServer({
 })
 const dir = mkdtempSync(join(tmpdir(), 'ds-cpp-'))
 try {
-  const { example, run } = await server.ssrLoadModule('/src/engine/run.ts')
-  const { actions, lessons, parseRequest, fieldsFor } = await server.ssrLoadModule('/src/lessons.ts')
+  const { example, run, seed } = await server.ssrLoadModule('/src/engine/run.ts')
+  const { actions, lessons, parseRequest, fieldsFor } =
+    await server.ssrLoadModule('/src/lessons.ts')
   const programs = []
   const kinds = [...new Set(lessons.map((l) => l.kind))]
   for (const kind of kinds) {
-    for (const type of ['dynamic', 'array'].includes(kind)
-      ? ['int', 'double', 'char', 'string', 'float']
-      : ['int']) {
+    for (const type of ['binary', 'bst'].includes(kind)
+      ? ['int', 'char']
+      : ['dynamic', 'array'].includes(kind)
+        ? ['int', 'double', 'char', 'string', 'float']
+        : ['int']) {
       const initial = example(kind, type)
       for (const action of actions(kind)) {
         const request = parseRequest(initial, action, fieldsFor(initial, action))
@@ -39,18 +42,44 @@ try {
       }
     }
   }
+  const trees = [
+    ['sparse level order', seed('binary', []), { op: 'create', values: [0, 'null', 2, 3] }],
+    ['empty height', seed('binary', []), { op: 'height' }],
+    ['missing key', seed('bst', [9, 1]), { op: 'search', value: 10 }],
+    ['single child', seed('bst', [5, 3]), { op: 'deleteValue', value: 5 }],
+    ['last leaf', seed('bst', [5]), { op: 'deleteValue', value: 5 }],
+    ['successor with child', seed('bst', [5, 3, 8, 6, 7]), { op: 'deleteValue', value: 5 }],
+    ['escaped keys', seed('binary', ["'", '\\'], 16, 'char'), { op: 'preorder' }],
+  ]
+  for (const [name, state, request] of trees) {
+    const trace = run(state, request)
+    const last = trace.steps.at(-1)
+    assert.equal(last.status, 'success', name)
+    const expected = last.output ?? run(last.state, { op: 'display' }).steps.at(-1).output
+    programs.push({ name, code: trace.fullCode, expected: expected.join(' ') })
+  }
   const wrap = (code, i) => {
     const body = code.replace(/^#include.*$/gm, '').replace('int main()', 'int demo()')
-    const end = body.includes('int demo() try') ? body.lastIndexOf('} catch') : body.lastIndexOf('}')
+    const end = body.includes('int demo() try')
+      ? body.lastIndexOf('} catch')
+      : body.lastIndexOf('}')
     return (
-      'namespace trial' + i + ' {\n' + body.slice(0, end) + '\nreturn 0;\n' + body.slice(end) + '\n}\n'
+      'namespace trial' +
+      i +
+      ' {\n' +
+      body.slice(0, end) +
+      '\nreturn 0;\n' +
+      body.slice(end) +
+      '\n}\n'
     )
   }
   const source =
-    '#include <iostream>\n#include <stdexcept>\n#include <string>\n' +
+    '#include <iostream>\n#include <stdexcept>\n#include <string>\n#include <algorithm>\n#include <optional>\n#include <queue>\n#include <initializer_list>\n' +
     programs.map(({ code }, i) => wrap(code, i)).join('\n') +
     '\nint main(){\n' +
-    programs.map((_, i) => 'if(trial' + i + '::demo())return 1; std::cout<<"\\n-----\\n";').join('\n') +
+    programs
+      .map((_, i) => 'if(trial' + i + '::demo())return 1; std::cout<<"\\n-----\\n";')
+      .join('\n') +
     '\n}\n'
   const src = join(dir, 'examples.cpp')
   const exe = join(dir, process.platform === 'win32' ? 'examples.exe' : 'examples')
@@ -64,7 +93,9 @@ try {
   programs.forEach((test, i) =>
     assert.equal(results[i].trim().replace(/\s+/g, ' '), test.expected, test.name),
   )
-  console.log('Verified ' + programs.length + ' generated C++17 programs against the executed traces.')
+  console.log(
+    'Verified ' + programs.length + ' generated C++17 programs against the executed traces.',
+  )
 } finally {
   await server.close()
   rmSync(dir, { recursive: true, force: true })

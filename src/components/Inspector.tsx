@@ -23,6 +23,7 @@ import {
   isList,
   isQueue,
   isStack,
+  isTree,
   type State,
   type Step,
   type Vars,
@@ -56,22 +57,31 @@ function tokenClass(s: string) {
 function Syntax({ line }: { line: string }) {
   return (
     <>
-      {line.split(/(\/\/.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|->|\*|&|\b\w+\b)/g).map((part, i) => (
-        <span key={i} className={'tok-' + tokenClass(part)} title={tips[part]}>
-          {part}
-        </span>
-      ))}
+      {line
+        .split(/(\/\/.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|->|\*|&|\b\w+\b)/g)
+        .map((part, i) => (
+          <span key={i} className={'tok-' + tokenClass(part)} title={tips[part]}>
+            {part}
+          </span>
+        ))}
     </>
   )
 }
-export function Code({ expanded = false, compact = false }: { expanded?: boolean; compact?: boolean }) {
+export function Code({
+  expanded = false,
+  compact = false,
+}: {
+  expanded?: boolean
+  compact?: boolean
+}) {
   const { trace, cursor, open } = useLab()
   const full = useLab((s) => s.fullCode) && !compact
   const setFull = (fullCode: boolean) => useLab.setState({ fullCode })
   const [copied, copy] = useState(false)
   const code = full ? trace.fullCode : trace.code
   const offset = full
-    ? trace.fullCode.slice(0, Math.max(0, trace.fullCode.indexOf(trace.code))).split('\n').length - 1
+    ? trace.fullCode.slice(0, Math.max(0, trace.fullCode.indexOf(trace.code))).split('\n').length -
+      1
     : 0
   const line = trace.steps[cursor].line + offset
   const container = useRef<HTMLDivElement>(null)
@@ -159,6 +169,22 @@ export function variables(step: Step): Vars {
   const s = step.state,
     k = s.kind
   const extra: Vars = {}
+  if (isTree(k)) {
+    extra.root = addr(s.root)
+    const current = s.slots.find((n) => n && addr(n.id) === step.vars?.current)
+    if (current) {
+      extra.degree = Number(!!current.left) + Number(!!current.right)
+      let depth = 0
+      let id = current.id
+      while (id !== s.root) {
+        const parent = s.slots.find((n) => n?.left === id || n?.right === id)
+        if (!parent) break
+        id = parent.id
+        depth++
+      }
+      extra.depth = depth
+    }
+  }
   if (isList(k)) {
     extra.head = addr(s.head)
     extra.tail = addr(s.tail)
@@ -198,7 +224,15 @@ function Variables({ step, prev }: { step: Step; prev?: Step }) {
     </section>
   )
 }
-export function Narrative({ step, cursor, length }: { step: Step; cursor: number; length: number }) {
+export function Narrative({
+  step,
+  cursor,
+  length,
+}: {
+  step: Step
+  cursor: number
+  length: number
+}) {
   const { open, review, playground } = useLab()
   return (
     <div className={'narrative ' + step.status} aria-live="polite">
@@ -267,7 +301,9 @@ function Complexity() {
             <div className="bar">
               <i
                 style={
-                  { width: (n / Math.max(1, ...Object.values(counts))) * 100 + '%' } as CSSProperties
+                  {
+                    width: (n / Math.max(1, ...Object.values(counts))) * 100 + '%',
+                  } as CSSProperties
                 }
               />
             </div>
@@ -322,7 +358,9 @@ function MemoryRows({
       )}
       {slots.map((item, i) => {
         const address =
-          linked && item ? addr(item.id) : hex(base + i * (s.kind === 'priority' ? 12 : bytes[s.type]))
+          linked && item
+            ? addr(item.id)
+            : hex(base + i * (s.kind === 'priority' ? 12 : bytes[s.type]))
         return (
           <div
             key={address}
@@ -338,7 +376,14 @@ function MemoryRows({
             {linked && item && (
               <div className="pointers">
                 {'prev' in item && <span>prev {ref(addr(item.prev))}</span>}
-                <span>next {ref(addr(item.next))}</span>
+                {isTree(s.kind) ? (
+                  <>
+                    <span>left {ref(addr(item.left))}</span>
+                    <span>right {ref(addr(item.right))}</span>
+                  </>
+                ) : (
+                  <span>next {ref(addr(item.next))}</span>
+                )}
               </div>
             )}
             {item?.priority !== undefined && (
@@ -448,7 +493,9 @@ export function Inspector() {
         ))}
       </div>
       <div className={'inspector-body ' + (tab === 'C++ Code' ? 'code-tab' : '')} key={tab}>
-        {tab === 'Explanation' && <Narrative step={step} cursor={cursor} length={trace.steps.length} />}
+        {tab === 'Explanation' && (
+          <Narrative step={step} cursor={cursor} length={trace.steps.length} />
+        )}
         {(tab === 'Explanation' || tab === 'C++ Code') && (
           <>
             <Code compact={tab === 'Explanation'} />
@@ -484,8 +531,9 @@ export function Guide() {
       <p>{l.caution}</p>
       {isList(l.kind) && (
         <p>
-          Each node stores data and an address in separate fields. A pointer holds an address. In C++,{' '}
-          <code>current-&gt;next</code> reads the next field in the node that current points to.
+          Each node stores data and an address in separate fields. A pointer holds an address. In
+          C++, <code>current-&gt;next</code> reads the next field in the node that current points
+          to.
         </p>
       )}
       <button className="primary" onClick={() => useLab.getState().open(null)}>

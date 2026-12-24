@@ -19,7 +19,7 @@ Open the local address printed by Vite. The first lesson inserts 30 at index 2 i
 2. Choose an operation and enter the arguments. The diagram previews the input. **Run** starts the operation. **Play** continues a paused trace. Drag the timeline or use the step buttons to inspect individual changes. A successful operation changes the working structure once, on reaching its last step.
 3. Use **C++ Code** to switch between the operation and a complete C++17 program with the current example. Copy either view. In **Memory**, hover over a pointer or focus it with the keyboard to find its target. **Complexity** shows analytical bounds and live counters.
 4. Open **Playground** to edit starting data, generate a random example, clear, restore or switch on predictions. Use **Create** to animate building a structure. **Edit data** replaces the starting example immediately and starts a new undo history. Blank starting values give an empty structure. For a priority queue enter pairs such as `10@2, 20@1, 30@2` in arrival order.
-5. **Compare** runs two traces on one timeline. The shorter trace holds its final frame while the other finishes. **Practice** offers four live challenges and a stack prediction quiz. **Operation history** replays earlier attempts without changing the current example.
+5. **Compare** runs two traces on one timeline. The shorter trace holds its final frame while the other finishes. **Practice** offers five live challenges and a stack prediction quiz. **Operation history** replays earlier attempts without changing the current example.
 
 ### Keyboard
 
@@ -41,6 +41,15 @@ Text and select controls retain their normal keyboard behavior. The timeline als
 - Singly, doubly, circular singly and circular doubly linked lists. Follow node allocation, link changes, reversal, detachment and release.
 - Bounded array stacks and linked stacks, including LIFO queries, overflow and underflow.
 - Simple linear queues, circular queues with synchronized array and ring views, and stable sorted priority queues with changeable priority direction.
+- Binary trees, recursive traversals, breadth-first and depth-first search, binary search trees (BSTs), insertion, deletion, clearing, height, degree, node count and leaf count.
+
+### Trees from Lecture 6
+
+- **Binary Tree** (`#/binary`) takes comma-separated values in level order. Try `1, null, 2, 3` to put 2 on the right of 1 and 3 on the left of 2. Only present nodes take children. Insert fills the first open position. Delete replaces the first match with the deepest rightmost value and releases that last node.
+- **Tree Traversals** (`#/traversals`) opens the lettered example from slides 37–43. Numbered badges show visit order. Compare pre-order, in-order, post-order and level-order. Dashed rings mark queued nodes. Depth and height count edges, so a leaf has height 0. The empty tree returns −1 for height.
+- **Binary Search Tree** (`#/bst`) inserts unique keys in the supplied order. Try `43, 10, 79, 90, 12, 54, 11, 9, 50` from slide 50. Delete a leaf, promote an only child or replace a two-child node with its in-order successor. Editing a BST shows a level-order sequence that recreates its current shape.
+
+All three lessons accept up to 16 integer or printable ASCII character keys. Commas separate entries. Use **Fit to screen** for a complete view of large trees. Use **Memory** to follow the root and child pointers.
 
 ### Simulation and storage
 

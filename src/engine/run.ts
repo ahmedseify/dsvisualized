@@ -2,8 +2,10 @@ import { arrays } from './arrays'
 import { lists } from './lists'
 import { queues } from './queues'
 import { stacks } from './stacks'
+import { trees } from './trees'
 import {
   empty,
+  isTree,
   isArray,
   isList,
   isStack,
@@ -16,6 +18,7 @@ import {
 } from './model'
 
 export function run(state: State, request: Request): Trace {
+  if (isTree(state.kind)) return trees(state, request)
   const execute = isList(state.kind)
     ? lists
     : isArray(state.kind)
@@ -41,6 +44,17 @@ export function seed(
   )
 }
 export function example(kind: Kind, type: DataType = 'int') {
+  if (isTree(kind)) {
+    const values =
+      type === 'char'
+        ? kind === 'bst'
+          ? ['D', 'B', 'F', 'A', 'C', 'E', 'G']
+          : ['A', 'B', 'C', 'D', 'E', 'G', 'F']
+        : kind === 'bst'
+          ? [50, 30, 70, 20, 40, 60, 80]
+          : [1, 2, 3, 4, 5, 6, 7]
+    return seed(kind, values, 16, type)
+  }
   const initial =
     type === 'char'
       ? ['A', 'B', 'D', 'E']

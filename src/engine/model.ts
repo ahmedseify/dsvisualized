@@ -10,6 +10,8 @@ export type Kind =
   | 'queue'
   | 'circularQueue'
   | 'priority'
+  | 'binary'
+  | 'bst'
 export type DataType = 'int' | 'float' | 'double' | 'char' | 'string'
 export type Op =
   | 'create'
@@ -34,12 +36,22 @@ export type Op =
   | 'dequeue'
   | 'peekRear'
   | 'changePriority'
+  | 'insertNode'
+  | 'preorder'
+  | 'inorder'
+  | 'postorder'
+  | 'bfs'
+  | 'height'
+  | 'leaves'
+  | 'degree'
 export type Value = number | string
 export interface Item {
   id: number
   value: Value
   next?: number | null // item id
   prev?: number | null
+  left?: number | null
+  right?: number | null
   priority?: number
   order?: number
 }
@@ -52,6 +64,7 @@ export interface State {
   seq: number // last assigned id, use ++state.seq to allocate
   base: number // numeric array address
   head: number | null // id
+  root?: number | null
   tail: number | null
   front: number // queue indexes
   rear: number
@@ -86,6 +99,8 @@ export interface Details {
   edge?: { id: number; field: 'next' | 'prev'; from?: number | null; to?: number | null }
   calc?: string
   output?: Value[]
+  visited?: number[] // tree node ids in visit order
+  pending?: number[] // BFS queue
   released?: string[] // simulated addresses that have been freed
   buffer?: { base: number; slots: (Item | null)[] }
   status?: 'active' | 'success' | 'error'
@@ -128,6 +143,7 @@ export function empty(kind: Kind, capacity = 6, type: DataType = 'int', highFirs
     seq: 0,
     base: 0x1000,
     head: null,
+    ...(isTree(kind) ? { root: null } : {}),
     tail: null,
     front: 0,
     rear: -1,
@@ -138,7 +154,10 @@ export function isList(k: Kind) {
   return ['singly', 'doubly', 'circularSingly', 'circularDoubly'].includes(k)
 }
 export function isLinked(k: Kind) {
-  return isList(k) || k === 'linkedStack'
+  return isList(k) || k === 'linkedStack' || isTree(k)
+}
+export function isTree(k: Kind) {
+  return k === 'binary' || k === 'bst'
 }
 export function isStack(k: Kind) {
   return k === 'stack' || k === 'linkedStack'

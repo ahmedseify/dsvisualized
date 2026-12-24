@@ -14,6 +14,7 @@ describe('side-by-side comparisons', () => {
     ['pop', 'push', 'peek', 'display'],
     ['enqueue', 'dequeue', 'display', 'isFull'],
     ['dequeue', 'enqueue', 'display', 'peek'],
+    ['search', 'insertNode', 'deleteValue', 'inorder', 'height'],
   ]
   pairs.forEach((actions, i) =>
     it('runs each equivalent operation for pair ' + (i + 1), () => {
@@ -32,8 +33,10 @@ describe('side-by-side comparisons', () => {
           expect(outcomes[1].counts.traversals).toBe(0)
         }
         if (i === 2 && action === 'pop') expect(outcomes.map((s) => s.output)).toEqual([[40], [10]])
-        if (i === 3 && action === 'enqueue') expect(outcomes.map((s) => s.state.rear)).toEqual([4, 0])
-        if (i === 4 && action === 'dequeue') expect(outcomes.map((s) => s.output)).toEqual([[10], [40]])
+        if (i === 3 && action === 'enqueue')
+          expect(outcomes.map((s) => s.state.rear)).toEqual([4, 0])
+        if (i === 4 && action === 'dequeue')
+          expect(outcomes.map((s) => s.output)).toEqual([[10], [40]])
       }
     }),
   )
@@ -47,6 +50,7 @@ describe('practice and prediction', () => {
     ],
     splice: [{ op: 'insert', index: 2, value: 25 }],
     wrap: [{ op: 'enqueue', value: 60 }],
+    successor: [{ op: 'deleteValue', value: 50 }],
     overflow: [
       { op: 'push', value: 2 },
       { op: 'push', value: 3 },

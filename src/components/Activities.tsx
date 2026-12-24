@@ -2,8 +2,8 @@ import { useState, useCallback, useMemo, useEffect } from 'react'
 import { ArrowRight, Check, Target, Play, X } from 'lucide-react'
 import { useLab, preview, prediction } from '../store'
 import { run, seed, result, example } from '../engine/run'
-import { type State, type Step, type Op } from '../engine/model'
-import { byId, actionLabel, type Action } from '../lessons'
+import { isTree, type State, type Step, type Op } from '../engine/model'
+import { byId, actionLabel, fieldsFor, type Action } from '../lessons'
 import { Canvas } from './Canvas'
 import { Transport, usePlayback } from './Controls'
 import { IconButton, Select } from './UI'
@@ -34,11 +34,24 @@ const pairs = [
     name: 'Simple vs Priority Queue',
     ops: ['dequeue', 'enqueue', 'display', 'peek'],
   },
+  {
+    a: 'binary',
+    b: 'bst',
+    name: 'Binary Tree vs BST',
+    ops: ['search', 'insertNode', 'deleteValue', 'inorder', 'height'],
+  },
 ] as const
 export function comparison(index: number, action: Action) {
   const pair = pairs[index]
   return [pair.a, pair.b].map((id) => {
     const lesson = byId(id)
+    if (isTree(lesson.kind)) {
+      const initial = seed(lesson.kind, [50, 70, 30, 20, 40, 60, 80])
+      const fields = fieldsFor(initial, action)
+      if (action === 'search') fields.value = '80'
+      if (action === 'insertNode') fields.value = '65'
+      return { ...preview(initial, id, action, fields), name: lesson.name }
+    }
     let initial = seed(lesson.kind, [10, 20, 40], 5, 'int', true, [1, 2, 3])
     if (index === 3) {
       initial = seed(lesson.kind, [5, 8, 10, 20, 40], 5)
@@ -54,8 +67,10 @@ export function comparison(index: number, action: Action) {
   })
 }
 export function Compare() {
-  const [index, choose] = useState(0)
-  const [op, change] = useState<Action>('insertFirst')
+  const [index, choose] = useState(() =>
+    isTree(useLab.getState().live.kind) ? pairs.findIndex((p) => p.b === 'bst') : 0,
+  )
+  const [op, change] = useState<Action>(pairs[index].ops[0])
   const [cursor, setCursor] = useState(0)
   const [playing, play] = useState(false)
   const runs = useMemo(() => comparison(index, op), [index, op])
@@ -114,11 +129,13 @@ export function Compare() {
         >
           {pairs[index].ops.map((a) => (
             <option key={a} value={a}>
-              {a === 'pop'
-                ? 'Pop / Dequeue'
-                : a === 'push'
-                  ? 'Push / Enqueue'
-                  : actionLabel(a, byId(pairs[index].a).kind)}
+              {a === 'search' && pairs[index].b === 'bst'
+                ? 'DFS / BST search'
+                : a === 'pop'
+                  ? 'Pop / Dequeue'
+                  : a === 'push'
+                    ? 'Push / Enqueue'
+                    : actionLabel(a, byId(pairs[index].a).kind)}
             </option>
           ))}
         </Select>
@@ -168,7 +185,8 @@ export function Prediction() {
       {quiz.options.map((o) => (
         <button
           className={
-            'choice ' + (answer ? (o === quiz.answer ? 'correct' : o === answer ? 'incorrect' : '') : '')
+            'choice ' +
+            (answer ? (o === quiz.answer ? 'correct' : o === answer ? 'incorrect' : '') : '')
           }
           key={o}
           disabled={!!answer}
@@ -250,6 +268,21 @@ export const tasks: Task[] = [
     check: (_, op, step) =>
       op === 'push' && step.status === 'error' && step.state.size === step.state.capacity,
   },
+  {
+    id: 'successor',
+    lesson: 'bst',
+    title: 'Replace the root',
+    goal: 'Delete 50 from the BST so its in-order successor, 60, becomes the root.',
+    action: 'deleteValue',
+    start: () => example('bst'),
+    check: (s, op, step) =>
+      op === 'deleteValue' &&
+      step.status === 'success' &&
+      s.size === 6 &&
+      s.slots.find((n) => n?.id === s.root)?.value === 60 &&
+      !s.slots.some((n) => n?.value === 50) &&
+      step.released?.length === 1,
+  },
 ]
 function begin(task: Task) {
   const lab = useLab.getState()
@@ -262,7 +295,9 @@ export function Challenge() {
   const task = tasks.find((t) => t.id === challenge)
   if (!task || review) return null
   const success =
-    committed && cursor === trace.steps.length - 1 && task.check(live, entry.req.op, trace.steps[cursor])
+    committed &&
+    cursor === trace.steps.length - 1 &&
+    task.check(live, entry.req.op, trace.steps[cursor])
   return (
     <div className="challenge" role="status">
       {success ? <Check /> : <Target />}
@@ -273,7 +308,11 @@ export function Challenge() {
       <button onClick={() => (success ? open('practice') : begin(task))}>
         {success ? 'More' : 'Restart'}
       </button>
-      <IconButton icon={X} label="End challenge" onClick={() => useLab.setState({ challenge: '' })} />
+      <IconButton
+        icon={X}
+        label="End challenge"
+        onClick={() => useLab.setState({ challenge: '' })}
+      />
     </div>
   )
 }
@@ -302,8 +341,8 @@ export function Practice() {
         ))}
         {guess && (
           <p>
-            {guess === correct ? 'Correct!' : 'Try tracing from the top.'} The first pop removes 20. The
-            next push puts 7 above 10. The last pop removes 7.
+            {guess === correct ? 'Correct!' : 'Try tracing from the top.'} The first pop removes 20.
+            The next push puts 7 above 10. The last pop removes 7.
           </p>
         )}
         <button className="secondary" onClick={() => start(false)}>

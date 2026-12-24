@@ -16,7 +16,7 @@ import {
   CircleAlert,
   Terminal,
 } from 'lucide-react'
-import { bytes, isArray, isLinked, isStack, type DataType } from '../engine/model'
+import { bytes, isArray, isLinked, isStack, isTree, type DataType } from '../engine/model'
 import { seed } from '../engine/run'
 import { switchOrder } from '../engine/queues'
 import { actions, actionLabel, needsIndex, needsValue, type Action, type Fields } from '../lessons'
@@ -44,7 +44,9 @@ export function OperationFields({
         aria-label={label}
         value={fields[key]}
         disabled={disabled}
-        placeholder={key === 'values' ? (kind === 'priority' ? '10@2, 20@1' : '10, 20, 40') : undefined}
+        placeholder={
+          key === 'values' ? (kind === 'priority' ? '10@2, 20@1' : '10, 20, 40') : undefined
+        }
         inputMode={['index', 'capacity', 'priority'].includes(key) ? 'numeric' : 'text'}
         onChange={(e) => onChange({ ...fields, [key]: e.currentTarget.value })}
       />
@@ -152,9 +154,16 @@ export function Toolbar() {
       {action === 'create' && k === 'priority' && (
         <p className="form-note">Use value@priority in arrival order, separated by commas.</p>
       )}
-      {(isArray(k) || k === 'priority' || isStack(k) || playground) && (
+      {action === 'create' && isTree(k) && !error && (
+        <p className="form-note">
+          {k === 'bst'
+            ? 'Enter unique keys in insertion order.'
+            : 'Enter values in level order. Use null to skip a child.'}
+        </p>
+      )}
+      {(isArray(k) || isTree(k) || k === 'priority' || isStack(k) || playground) && (
         <div className="extras">
-          {isArray(k) && (
+          {(isArray(k) || isTree(k)) && (
             <>
               <span>Type</span>
               <Select
@@ -167,9 +176,11 @@ export function Toolbar() {
                   useLab.setState({ tab })
                 }}
               >
-                {['int', 'float', 'double', 'char', 'string'].map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
+                {(isTree(k) ? ['int', 'char'] : ['int', 'float', 'double', 'char', 'string']).map(
+                  (t) => (
+                    <option key={t}>{t}</option>
+                  ),
+                )}
               </Select>
               <span title="Simulated sizes can vary by platform">
                 {bytes[live.type]} {bytes[live.type] === 1 ? 'byte' : 'bytes'}
@@ -334,7 +345,11 @@ export function Transport({
             className="play"
             onClick={toggle}
           >
-            {playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
+            {playing ? (
+              <Pause size={20} fill="currentColor" />
+            ) : (
+              <Play size={20} fill="currentColor" />
+            )}
           </button>
           <IconButton
             icon={StepForward}
