@@ -133,7 +133,7 @@ interface Workbench extends Frame {
   configure: (s: State, challenge?: string, action?: Action) => void
   reviewEntry: (e?: Entry) => void
 }
-const initialId = typeof location === 'undefined' ? 'singly' : location.hash.slice(2)
+const initialId = typeof location === 'undefined' ? '' : location.hash.slice(2)
 const initial = byId(initialId)
 export const useLab = create<Workbench>((set, get) => ({
   ...start(initial),
