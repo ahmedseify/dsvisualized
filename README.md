@@ -1,0 +1,90 @@
+# DS Visualized
+
+A browser-based data structures lab built with React, TypeScript, Vite, Tailwind CSS, Framer Motion, SVG, Lucide React and Zustand. The app includes local Inter and JetBrains Mono fonts. It needs no account, external service or application server.
+
+## Run locally
+
+Use Node.js 22.12 or later on the 22.x line, or Node.js 24 or later, with npm. From the project directory run
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local address printed by Vite. The first lesson inserts 30 at index 2 into a singly linked list containing 10, 20 and 40.
+
+## Use the lab
+
+1. Open **Guide** for a definition, analogy, implementation details and a common mistake. Pick another lesson from the course outline. The filter button beside the current lesson lists its operations.
+2. Choose an operation and enter the arguments. The diagram previews the input. **Run** starts the operation. **Play** continues a paused trace. Drag the timeline or use the step buttons to inspect individual changes. A successful operation changes the working structure once, on reaching its last step.
+3. Use **C++ Code** to switch between the operation and a complete C++17 program with the current example. Copy either view. In **Memory**, hover over a pointer or focus it with the keyboard to find its target. **Complexity** shows analytical bounds and live counters.
+4. Open **Playground** to edit starting data, generate a random example, clear, restore or switch on predictions. Use **Create** to animate building a structure. **Edit data** replaces the starting example immediately and starts a new undo history. Blank starting values give an empty structure. For a priority queue enter pairs such as `10@2, 20@1, 30@2` in arrival order.
+5. **Compare** runs two traces on one timeline. The shorter trace holds its final frame while the other finishes. **Practice** offers four live challenges and a stack prediction quiz. **Operation history** replays earlier attempts without changing the current example.
+
+### Keyboard
+
+| Key | Action |
+| --- | --- |
+| Space | Play or pause |
+| Left / Right | Step backward / forward |
+| R | Replay from the first step |
+| F | Toggle fullscreen visualization |
+| Ctrl + K | Find lessons or operations |
+| Escape | Close a dialog or sidebar, or exit fullscreen |
+| Ctrl + Z / Ctrl + Y | Undo / redo an operation |
+
+Text and select controls retain their normal keyboard behavior. The timeline also accepts the native range input keys. In browsers without fullscreen support, focus mode still expands the canvas to the app window.
+
+## Lesson coverage
+
+- Static and dynamically resized arrays, contiguous storage, indexing, shifts, linear search, and function and class templates with `int`, `float`, `double`, `char` and `string`.
+- Singly, doubly, circular singly and circular doubly linked lists. Follow node allocation, link changes, reversal, detachment and release.
+- Bounded array stacks and linked stacks, including LIFO queries, overflow and underflow.
+- Simple linear queues, circular queues with synchronized array and ring views, and stable sorted priority queues with changeable priority direction.
+
+### Simulation and storage
+
+Addresses, type widths and the call stack are teaching models. Each simulated `std::string` object occupies 32 bytes. Character storage can be separate. Actual layouts vary by compiler and platform. The browser generates the trace using TypeScript and displays C++17 for study. It does not run a native compiler.
+
+The visualizer accepts up to 16 starting items and manual capacities of 1–16. Dynamic growth can reserve a larger buffer. The display limits unbounded inputs to 16 live items. Integer entries use the signed 32-bit range. Character examples use single printable non-space ASCII characters. String entries can contain up to 24 characters. A comma separates entries in a list. Long labels are shortened on the diagram, with the complete value available in the memory view.
+
+Theme, speed, address visibility, sidebar state, motion preference, prediction preference and lesson completion use browser-local storage. Operations and custom data stay in the current session. The lab keeps up to 60 recent attempts and 40 undo entries. Loading a different lesson starts its own example. Historical replay and scrubbing never duplicate committed writes.
+
+## Build and verify
+
+```sh
+npm test
+npm run test:watch
+npm run build
+npm run preview
+```
+
+`npm test` runs Vitest once. `test:watch` is the interactive alternative. The build checks TypeScript before writing the production site to `dist/`. Serve that directory over HTTP to test the release.
+
+For an additional cross-check, install a C++17 compiler and run
+
+```sh
+npm run test:cpp
+```
+
+This optional check uses `g++` by default. Set `CXX` to another compatible compiler executable if needed. It builds the generated examples together in isolated namespaces in a temporary directory, runs them, and compares printed results with the lesson engine. No C++ compiler is needed to build or use the site.
+
+## Deployment
+
+**Vercel** — Import the project, select Vite, use `npm ci` as the install command, `npm run build` as the build command and `dist` as the output directory. No environment variables are needed.
+
+**GitHub Pages** — Push the project to a repository. Under Settings → Pages, select GitHub Actions. Configure the static-site workflow to check out the repository, set up Node.js 24, run `npm ci` and `npm run build`, upload `dist/` with the Pages artifact action and deploy the artifact to Pages. Give the deployment job the Pages write and ID token write permissions. Relative assets and hash routes such as `#/ring` also work under a repository subpath.
+
+## Source map
+
+| Path | Responsibility |
+| --- | --- |
+| `src/engine/model.ts` | Stable identities, physical slots, pointer values, trace snapshots and counters |
+| `src/engine/run.ts` | Structure dispatch and seeded examples |
+| `src/engine/*Code.ts` | C++17 source generation and active line markers |
+| `src/engine/arrays.ts`, `lists.ts`, `stacks.ts`, `queues.ts` | Operations, validation, costs and per-step explanations |
+| `src/store.ts` | Live state, playback, history, undo/redo, settings and predictions |
+| `src/lessons.ts` | Curriculum, action lists and input parsing |
+| `src/visuals/` | SVG layout and motion, including point interpolation for linked edges |
+| `src/components/` | Navigation, controls, inspector, dialogs and activities |
+| `PROGRESS.md` | Resume notes, outstanding work and verification results |

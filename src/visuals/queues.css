@@ -1,0 +1,45 @@
+.q-vacant rect {
+  fill: color-mix(in srgb, var(--panel), var(--muted) 7%);
+  stroke-dasharray: 5 5;
+}
+.q-orbit,
+.q-error {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 3;
+  stroke-dasharray: 7 6;
+}
+.q-error {
+  stroke: var(--red);
+}
+.q-direction,
+.q-detail,
+.q-size,
+.q-caption,
+.q-ring-index,
+.q-index {
+  fill: var(--muted);
+  font-family: var(--mono);
+  font-weight: 500;
+}
+.q-direction,
+.q-caption,
+.q-ring-index {
+  font-size: 14px;
+}
+.q-direction {
+  fill: var(--violet);
+}
+.q-index {
+  font-size: 16px;
+}
+.q-size,
+.q-index.active,
+.q-detail,
+.node .q-ring-index {
+  fill: var(--text);
+}
+.q-size {
+  font-size: 20px;
+  font-weight: 700;
+}

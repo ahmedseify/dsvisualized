@@ -1,0 +1,265 @@
+.canvas {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--stage);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--dim) 21%, transparent) 0.9px,
+    transparent 1px
+  );
+  background-position: center;
+  background-size: 21px 21px;
+}
+.canvas.failed {
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+.canvas-top,
+.size-info,
+.zoom,
+.legend,
+.legend span,
+.canvas-readout {
+  display: flex;
+  align-items: center;
+}
+.canvas-top {
+  justify-content: space-between;
+  padding: 16px 18px 0;
+  gap: 6px;
+}
+.sim-note {
+  font: 11px var(--mono);
+  color: var(--dim);
+  margin-right: auto;
+  margin-left: 5px;
+  pointer-events: auto;
+}
+.sim-note:hover {
+  color: var(--text);
+}
+.tall .sim-note {
+  display: none;
+}
+@media (max-width: 1050px) {
+  .sim-note {
+    display: none;
+  }
+}
+.size-info,
+.zoom {
+  background: var(--panel);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1;
+  height: 33px;
+}
+.size-info {
+  padding: 0 11px;
+  font-weight: 510;
+}
+.size-info b {
+  color: var(--text);
+  font-family: var(--mono);
+}
+.zoom {
+  gap: 1px;
+}
+.zoom .icon-button {
+  width: 30px;
+  height: 30px;
+}
+.zoom i {
+  height: 16px;
+  border-left: 1px solid var(--border);
+}
+.zoom span {
+  width: 36px;
+  text-align: center;
+  font-weight: 520;
+  color: var(--soft);
+}
+.viewport {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  cursor: grab;
+  scrollbar-width: thin;
+  user-select: none;
+  margin: 6px 12px;
+}
+.viewport:active {
+  cursor: grabbing;
+}
+.artboard {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.diagram {
+  flex: none;
+  overflow: visible;
+}
+.selected {
+  --tone: var(--blue);
+}
+.pointer {
+  --tone: var(--violet);
+}
+.examined {
+  --tone: var(--yellow);
+}
+.inserted {
+  --tone: var(--mint);
+}
+.deleted {
+  --tone: var(--red);
+}
+.node .face {
+  fill: color-mix(in srgb, var(--tone) 29%, var(--stage));
+}
+.node .outline-node {
+  stroke: var(--tone);
+}
+.node .depth {
+  fill: color-mix(in srgb, var(--tone) 60%, var(--stage));
+  stroke: color-mix(in srgb, var(--tone) 84%, var(--stage));
+  stroke-width: 1.3;
+}
+.node .port {
+  fill: color-mix(in srgb, var(--tone) 27%, var(--stage));
+}
+.node .partition {
+  stroke: var(--tone);
+  stroke-width: 1.6;
+  opacity: 0.9;
+}
+.node .socket {
+  fill: var(--tone);
+  stroke: color-mix(in srgb, var(--tone) 25%, transparent);
+  stroke-width: 6;
+}
+.node .face,
+.node .depth,
+.node .outline-node,
+.node .socket,
+.node .port {
+  transition:
+    fill 0.2s,
+    stroke 0.2s;
+}
+.svg-value {
+  font-family: var(--mono);
+  font-weight: 650;
+  fill: var(--text);
+}
+.reference,
+.address,
+.svg-null,
+.tag-label,
+.floating-name {
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 500;
+  fill: var(--muted);
+}
+.tag-label,
+.reference,
+.floating-name {
+  fill: var(--tone);
+  font-weight: 600;
+}
+.reference {
+  fill: var(--violet);
+  font-size: 15px;
+}
+.tag {
+  fill: color-mix(in srgb, var(--tone) 15%, var(--stage));
+  stroke: color-mix(in srgb, var(--tone) 55%, var(--stage));
+  stroke-width: 1;
+}
+.svg-null {
+  fill: var(--soft);
+  font-size: 15px;
+}
+.canvas-caption {
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+}
+.canvas.tall:not(.small) .viewport {
+  margin-top: -21px;
+}
+.canvas.tall .canvas-top {
+  z-index: 1;
+  pointer-events: none;
+}
+.canvas.tall .zoom {
+  pointer-events: auto;
+}
+.canvas.small .canvas-caption {
+  min-height: 32px;
+}
+.canvas.small .canvas-readout {
+  font-size: 11px;
+  padding: 3px 6px;
+}
+.legend {
+  justify-content: center;
+  gap: 22px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 10px 6px 20px;
+}
+.legend span {
+  gap: 7px;
+}
+.legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--tone) 40%, var(--panel));
+  border: 1.4px solid var(--tone);
+}
+.canvas-readout {
+  margin: 0 auto 8px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 6px 12px;
+  max-width: 95%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  gap: 8px;
+  overflow: auto;
+  max-height: 58px;
+  flex-shrink: 0;
+}
+.canvas.small {
+  height: clamp(188px, 32vh, 375px);
+  flex: none;
+  border-block: 1px solid var(--border);
+}
+.small .canvas-top {
+  padding: 8px 11px 0;
+}
+.small .size-info,
+.small .zoom {
+  height: 29px;
+}
+.small .viewport {
+  margin: 4px 8px;
+}
+.light .node .face {
+  fill: color-mix(in srgb, var(--tone) 19%, var(--stage));
+}
+.light .node .port {
+  fill: color-mix(in srgb, var(--tone) 23%, var(--stage));
+}

@@ -1,0 +1,37 @@
+.slot-index,
+.block-title {
+  font-family: 'JetBrains Mono Variable', 'JetBrains Mono', monospace;
+  font-size: 16px;
+  font-weight: 500;
+  fill: var(--muted);
+}
+.slot-index.active {
+  fill: var(--text);
+  font-weight: 700;
+}
+.block-title {
+  font-family: inherit;
+  font-weight: 600;
+}
+.slot-empty rect {
+  fill: color-mix(in srgb, var(--muted) 7%, var(--panel));
+  stroke: color-mix(in srgb, var(--muted) 60%, var(--border));
+  stroke-width: 1.7;
+  stroke-dasharray: 5 5;
+}
+.slot-empty path {
+  stroke: var(--muted);
+}
+.slot-empty.released rect,
+.array-error {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+.array-stack-rack > path {
+  stroke-width: 4;
+  stroke-linecap: round;
+  fill: none;
+  stroke: color-mix(in srgb, var(--muted) 75%, var(--border));
+}
