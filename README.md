@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite. The first lesson inserts 30 at index 2 into a singly linked list containing 10, 20 and 40.
+Open the local address printed by Vite. The first lesson is Introduction to Arrays under Arrays & Templates. Click the logo to return to it.
 
 ## Use the lab
 
