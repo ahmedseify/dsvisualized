@@ -14,6 +14,11 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
+it('opens the first lesson under Arrays & Templates by default', () => {
+  expect(lab().lesson).toBe(lessons[0])
+  expect(lab().lesson).toMatchObject({ id: 'intro', chapter: 0 })
+})
+
 describe.each(lessons)('$name', (lesson) => {
   it('loads a nonempty, successful guided example', () => {
     lab().navigate(lesson.id)

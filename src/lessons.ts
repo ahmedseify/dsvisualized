@@ -221,7 +221,7 @@ export const lessons = [
     'Keys are unique here. Inserting sorted keys produces a chain, so a search can take linear time. Delete 50 in the default tree to see its in-order successor.',
   ),
 ]
-export const byId = (id: string) => lessons.find((l) => l.id === id) ?? lessons[4]
+export const byId = (id: string) => lessons.find((l) => l.id === id) ?? lessons[0]
 export const opLabels: Record<Op, string> = {
   create: 'Create',
   access: 'Access',
