@@ -21,23 +21,36 @@ import {
   BookOpenText,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { chapters, lessons } from '../lessons'
+import { byId, chapters, lessons } from '../lessons'
 import { useLab } from '../store'
 import { IconButton, Shortcut } from './UI'
 
 export function Header({ menu, onFull }: { menu: () => void; onFull: () => void }) {
-  const { lesson, prefs, pref, full, open } = useLab()
+  const { lesson, prefs, pref, full, open, navigate } = useLab()
+  const home = byId('')
   return (
     <header className="appbar">
       <div className="brand">
         <IconButton icon={Menu} label="Open chapters" className="menu-btn" onClick={menu} />
-        <img src="./logo.svg" alt="" width={32} height={32} />
-        <span>
-          DS <strong>Visualized</strong>
-          <small className="creator-credit">
-            Created by <b>Ahmed Seafy</b>
-          </small>
-        </span>
+        <a
+          className="brand-home"
+          href={'#/' + home.id}
+          aria-label="DS Visualized home"
+          onClick={(event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+            event.preventDefault()
+            useLab.setState({ playground: false })
+            navigate(home.id)
+          }}
+        >
+          <img src="./logo.svg" alt="" width={32} height={32} />
+          <span>
+            DS <strong>Visualized</strong>
+            <small className="creator-credit">
+              Created by <b>Ahmed Seafy</b>
+            </small>
+          </span>
+        </a>
       </div>
       <div className="breadcrumbs">
         {prefs.collapse && (
