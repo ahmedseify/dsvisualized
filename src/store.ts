@@ -1,4 +1,6 @@
 import { create } from 'zustand'
+import { isGraph, empty } from './engine/model'
+import { graphExample } from './engine/graphData'
 import {
   addr,
   type State,
@@ -282,6 +284,7 @@ export const useLab = create<Workbench>((set, get) => ({
   },
 }))
 export function randomExample(s: State) {
+  if (isGraph(s.kind)) return result(run(empty(s.kind, 16, 'char'), graphExample(s.kind, true)))
   if (isTree(s.kind)) {
     const pool = Array.from({ length: s.type === 'char' ? 26 : 90 }, (_, i) =>
       s.type === 'char' ? String.fromCharCode(65 + i) : 10 + i,
@@ -320,6 +323,23 @@ export function prediction(entry: Entry, trace: Trace) {
     answer = String(end.size),
     distractors = [s.size, s.size + 1, Math.max(0, s.size - 1), s.size + 2].map(String)
   const op = entry.req.op
+  if (isGraph(s.kind)) {
+    const count = end.edges!.length
+    question = 'How many edges will remain?'
+    answer = String(count)
+    distractors = [count + 1, count > 0 ? count - 1 : 2].map(String)
+    if (!invalid && op === 'degree') {
+      const degree = Number(trace.steps.at(-1)!.output!.at(-1))
+      question = 'What is the total degree of ' + entry.req.value + '?'
+      answer = String(degree)
+      distractors = [degree + 1, degree > 0 ? degree - 1 : 2].map(String)
+    }
+    if (!invalid && op === 'reachable') {
+      question = 'Can ' + entry.req.value + ' reach ' + entry.req.to + '?'
+      answer = String(trace.steps.at(-1)!.output![0])
+      distractors = ['true', 'false']
+    }
+  }
   if (!invalid) {
     if (
       isTree(s.kind) &&

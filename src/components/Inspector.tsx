@@ -29,6 +29,8 @@ import {
   type Vars,
 } from '../engine/model'
 import { byId } from '../lessons'
+import { isGraph } from '../engine/model'
+import { GraphMemory } from '../visuals/Graphs'
 import { useLab, type Tab } from '../store'
 import { IconButton, Select } from './UI'
 const tips: Record<string, string> = {
@@ -194,7 +196,10 @@ export function variables(step: Step): Vars {
     extra.front = s.front
     extra.rear = s.rear
   }
-  extra.size = s.size
+  if (isGraph(k)) {
+    extra.vertices = s.size
+    extra.edges = s.edges!.length
+  } else extra.size = s.size
   if (!isLinked(k)) extra.capacity = s.capacity
   return { ...extra, ...step.vars }
 }
@@ -399,6 +404,7 @@ function MemoryRows({
   )
 }
 function Memory({ step }: { step: Step }) {
+  if (isGraph(step.state.kind)) return <GraphMemory step={step} />
   const s = step.state,
     linked = isLinked(s.kind),
     heap = linked || s.kind === 'dynamic'

@@ -10,7 +10,9 @@ import {
   isTree,
 } from './engine/model'
 import { treeValues, validateTree } from './engine/treeData'
-import { Columns3, Workflow, Layers3, ListOrdered, Network } from 'lucide-react'
+import { Columns3, Workflow, Layers3, ListOrdered, Network, Share2 } from 'lucide-react'
+import { isGraph } from './engine/model'
+import { graphFields, graphRequest, graphActions, edgeToken } from './engine/graphData'
 
 export const chapters = [
   { name: 'Arrays & Templates', icon: Columns3, color: 'blue' },
@@ -18,6 +20,7 @@ export const chapters = [
   { name: 'Stacks', icon: Layers3, color: 'orange' },
   { name: 'Queues', icon: ListOrdered, color: 'pink' },
   { name: 'Trees', icon: Network, color: 'mint' },
+  { name: 'Graphs', icon: Share2, color: 'cyan' },
 ]
 export interface Lesson {
   id: string
@@ -220,6 +223,50 @@ export const lessons = [
     'Look up a name in an ordered directory. Each comparison rules out a whole section. Try creating the lecture tree with 43, 10, 79, 90, 12, 54, 11, 9, 50.',
     'Keys are unique here. Inserting sorted keys produces a chain, so a search can take linear time. Delete 50 in the default tree to see its in-order successor.',
   ),
+  lesson(
+    'graph',
+    'Undirected Graph',
+    5,
+    'graph',
+    'matrix',
+    'Explore vertices and edges, then match each connection to a symmetric matrix.',
+    'A graph G = (V, E) connects vertices in V with edges in E. Adjacent vertices are neighbors. Degree counts incident edge ends. A loop contributes two. Equal degrees make a regular graph. A connected graph has a path between every pair.',
+    'A two-way street adds a connection in both directions. Follow a sequence of streets to trace a path. A simple path has no repeated vertices. A simple cycle returns to its start without repeating an edge or any other vertex.',
+    'Size counts edges. Order counts vertices. A simple complete graph on n vertices has n(n − 1)/2 edges. A clique is a subset with every pair connected.',
+  ),
+  lesson(
+    'digraph',
+    'Directed Graph',
+    5,
+    'digraph',
+    'degree',
+    'Follow arrows from origin to destination and compare in-degree with out-degree.',
+    'A directed edge goes from a predecessor to a successor. A source has outgoing edges only. A sink has incoming edges only. A vertex of degree zero is isolated. Degree one makes it pendant. Removing a cut vertex increases the number of connected components.',
+    'One-way roads can connect two places without providing a return route. Try Reachability in both directions after deleting D → A.',
+    'Strong connectivity requires paths both ways between every pair. Unilateral connectivity requires at least one direction for each pair. Weak connectivity ignores directions.',
+  ),
+  lesson(
+    'weighted',
+    'Weighted Graph',
+    5,
+    'weighted',
+    'matrix',
+    'Read positive edge costs from the weighted digraph in Lecture 7.',
+    'Each directed edge stores a weight. Matrix row u and column v hold the cost of u → v. Zero means no edge. Parallel edges remain separate in the linked lists and the matrix shows their minimum cost.',
+    'The five airports in this example have one-way flights. The number on each arrow is its fare. To try the different weights from slide 29, create A, B, C, D, E, AB:5, BC:2, BD:8, CE:4, DA:7, ED:10 and choose Print lists.',
+    'Breadth-first search finds a path with the fewest edges. That route can still cost more than a longer route.',
+  ),
+  lesson(
+    'adjacency',
+    'Adjacency Lists',
+    5,
+    'digraph',
+    'display',
+    'Build, print and delete a linked list of neighbors for each vertex.',
+    'Each vertex owns a list head. Append an entry for every outgoing edge. Follow next until nullptr to print a row. Clearing releases each list. Compare the matrix and lists in Memory.',
+    'A contact list stores only the people you can reach directly. An empty list needs no neighbor records.',
+    'Parallel edges and loops are allowed. Each directed edge contributes one list entry. An undirected edge is stored in both rows, with a loop stored once.',
+  ),
 ]
 export const byId = (id: string) => lessons.find((l) => l.id === id) ?? lessons[0]
 export const opLabels: Record<Op, string> = {
@@ -253,6 +300,14 @@ export const opLabels: Record<Op, string> = {
   height: 'Tree height',
   leaves: 'Leaf count',
   degree: 'Tree degree',
+  addVertex: 'Add vertex',
+  removeVertex: 'Delete vertex',
+  addEdge: 'Add edge',
+  removeEdge: 'Delete edge',
+  neighbors: 'Neighbors',
+  matrix: 'Adjacency matrix',
+  reachable: 'Reachability',
+  dfs: 'DFS traversal',
 }
 export type Action = Op | 'insertFirst' | 'insertLast' | 'deleteFirst' | 'deleteLast'
 const extra = {
@@ -263,6 +318,7 @@ const extra = {
 }
 export const labels: Record<Action, string> = { ...opLabels, ...extra }
 export function actions(k: Kind): Action[] {
+  if (isGraph(k)) return graphActions
   if (isTree(k))
     return [
       'create',
@@ -312,6 +368,18 @@ export function actions(k: Kind): Action[] {
   ]
 }
 export function actionLabel(action: Action, k: Kind) {
+  if (isGraph(k))
+    return (
+      (
+        {
+          display: 'Print lists',
+          size: 'Edge count',
+          clear: 'Delete graph',
+          degree: 'Vertex degree',
+          bfs: 'BFS traversal',
+        } as Partial<Record<Action, string>>
+      )[action] ?? labels[action]
+    )
   if (isTree(k)) {
     if (action === 'search') return k === 'bst' ? 'BST search' : 'DFS search'
     if (action === 'display') return 'Level-order'
@@ -338,6 +406,7 @@ export const needsValue = (a: Action) =>
     'enqueue',
   ].includes(a)
 export interface Fields {
+  target?: string
   value: string
   index: string
   priority: string
@@ -345,6 +414,7 @@ export interface Fields {
   capacity: string
 }
 export function fieldsFor(s: State, action: Action): Fields {
+  if (isGraph(s.kind)) return graphFields(s, action)
   const match = action === 'search' || action === 'deleteValue' || action === 'bfs'
   let val = match ? s.slots.find((x, i) => i > 0 && x)?.value : undefined
   if (isTree(s.kind)) {
@@ -402,6 +472,7 @@ function parseValue(raw: string, s: State) {
   return Number(v)
 }
 export function parseRequest(s: State, a: Action, f: Fields): Request {
+  if (isGraph(s.kind)) return graphRequest(s, a as Op, f)
   const op: Op =
     a === 'insertFirst' || a === 'insertLast'
       ? 'insert'
@@ -450,6 +521,20 @@ export function parseRequest(s: State, a: Action, f: Fields): Request {
   return req
 }
 export function describe(req: Request) {
+  if (req.edges)
+    return (
+      'Create graph ' +
+      [...(req.values ?? []), ...req.edges.map((e) => edgeToken(e, e.weight !== 1))].join(', ')
+    )
+  if (req.to)
+    return (
+      opLabels[req.op] +
+      ' ' +
+      req.value +
+      ' → ' +
+      req.to +
+      (req.weight ? ' (' + req.weight + ')' : '')
+    )
   if (req.op === 'insert') return 'Insert ' + req.value + ' at index ' + req.index
   if (req.op === 'update') return 'Set index ' + req.index + ' to ' + req.value
   if (req.op === 'search') return 'Search for ' + req.value

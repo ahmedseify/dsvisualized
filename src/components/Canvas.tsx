@@ -3,6 +3,8 @@ import { Minus, Plus, Scan, Box, CircleAlert } from 'lucide-react'
 import { useReducedMotion, motion } from 'framer-motion'
 import { isLinked, isList, isQueue, isStack, isTree, type Step } from '../engine/model'
 import { TreeDrawing, treeDimensions } from '../visuals/Trees'
+import { isGraph } from '../engine/model'
+import { GraphDrawing, graphDimensions } from '../visuals/Graphs'
 import { useLab, type Entry } from '../store'
 import { ListDrawing, listDimensions } from '../visuals/Lists'
 import { ArrayDrawing, arrayDimensions } from '../visuals/Arrays'
@@ -28,15 +30,43 @@ export function Canvas({
   const view = useRef<HTMLDivElement>(null)
   const system = useReducedMotion()
   const duration = system || reduced ? 0 : Math.min(0.65, 0.55 / speed)
-  const p = { step, initial: entry.initial, req: entry.req, marker, addresses, duration }
+  const graph = isGraph(k)
+  const [narrow, setNarrow] = useState(false)
+  useEffect(() => {
+    const el = view.current
+    if (!graph || !el) return
+    const observer = new ResizeObserver(([e]) =>
+      setNarrow(e.contentRect.width < 510 && e.contentRect.height > 230),
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [graph])
+  const p = { step, initial: entry.initial, req: entry.req, marker, addresses, duration, narrow }
   const list = isList(k)
   const tree = isTree(k)
   const { w, h } = (
-    tree ? treeDimensions : list ? listDimensions : isQueue(k) ? queueDimensions : arrayDimensions
+    graph
+      ? graphDimensions
+      : tree
+        ? treeDimensions
+        : list
+          ? listDimensions
+          : isQueue(k)
+            ? queueDimensions
+            : arrayDimensions
   )(p)
-  const Diagram = tree ? TreeDrawing : list ? ListDrawing : isQueue(k) ? QueueDrawing : ArrayDrawing
+  const Diagram = graph
+    ? GraphDrawing
+    : tree
+      ? TreeDrawing
+      : list
+        ? ListDrawing
+        : isQueue(k)
+          ? QueueDrawing
+          : ArrayDrawing
   const minW = fit || w < (tree ? 630 : 880) ? 0 : Math.round(w * (small ? 0.53 : 0.64))
-  const minH = fit || h < (tree ? 530 : 520) ? 0 : Math.round(h * (small ? 0.48 : 0.6))
+  const minH =
+    fit || h < (graph ? 680 : tree ? 530 : 520) ? 0 : Math.round(h * (small ? 0.48 : 0.6))
   const orig = useRef<{ x: number; y: number; left: number; top: number } | null>(null)
   useEffect(() => {
     const el = view.current
@@ -73,20 +103,24 @@ export function Canvas({
     }
   }, [step, addresses, fit, zoom])
   const legends = [
-    ['selected', list ? 'Data' : 'Value'],
+    ['selected', graph ? 'Vertex' : list ? 'Data' : 'Value'],
     [
       'pointer',
-      tree
-        ? 'Child link'
-        : list
-          ? k === 'doubly' || k === 'circularDoubly'
-            ? 'Prev / next'
-            : 'Next pointer'
-          : isLinked(k)
-            ? 'Link'
-            : 'Pointer',
+      graph
+        ? k === 'graph'
+          ? 'Edge'
+          : 'Directed edge'
+        : tree
+          ? 'Child link'
+          : list
+            ? k === 'doubly' || k === 'circularDoubly'
+              ? 'Prev / next'
+              : 'Next pointer'
+            : isLinked(k)
+              ? 'Link'
+              : 'Pointer',
     ],
-    ...(tree && step.visited?.length && step.tone !== 'deleted'
+    ...((tree || graph) && step.visited?.length && step.tone !== 'deleted'
       ? [['inserted', 'Visited']]
       : step.tone === 'deleted'
         ? [['deleted', 'Removed']]
@@ -102,6 +136,7 @@ export function Canvas({
     <div
       className={
         'canvas ' +
+        (graph && !small && ['matrix', 'display'].includes(entry.req.op) ? 'graph-panel ' : '') +
         (small ? 'small ' : '') +
         (step.status === 'error' ? 'failed ' : '') +
         ((tree && w < 630 && h < 530 && zoom === 1) ||
@@ -115,8 +150,14 @@ export function Canvas({
       <div className="canvas-top">
         <div className="size-info" title={isLinked(k) ? 'Number of elements' : 'Size / capacity'}>
           <Box size={15} />
-          <span>Size</span>
+          <span>{graph ? 'V' : 'Size'}</span>
           <b>{s.size}</b>
+          {graph && (
+            <>
+              <span>E</span>
+              <b>{s.edges!.length}</b>
+            </>
+          )}
           {!isLinked(k) && (
             <>
               <span className="separator">/</span>
@@ -214,7 +255,15 @@ export function Canvas({
             </div>
           ) : step.output?.length || step.calc ? (
             <div className="canvas-readout">
-              {step.output?.length ? 'Output  ' + step.output.join('  ') : step.calc}
+              {graph && entry.req.op === 'degree' && step.output?.length === 3
+                ? 'In ' + step.output[0] + ' · Out ' + step.output[1] + ' · Total ' + step.output[2]
+                : graph && entry.req.op === 'matrix' && step.status === 'success'
+                  ? s.size + ' × ' + s.size + ' matrix'
+                  : graph && entry.req.op === 'display' && step.status === 'success'
+                    ? 'Printed ' + s.size + ' lists'
+                    : step.output?.length
+                      ? 'Output  ' + step.output.join('  ')
+                      : step.calc}
             </div>
           ) : null}
           {!small && !readout && (

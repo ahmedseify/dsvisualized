@@ -394,6 +394,12 @@ kbd {
 .chapter-icon.mint {
   color: var(--mint);
 }
+.chapter-icon.cyan {
+  color: #37bed4;
+}
+.light .chapter-icon.cyan {
+  color: #057d91;
+}
 .orange {
   color: var(--orange);
 }
@@ -729,8 +735,8 @@ h1 {
   min-width: 30px;
   height: 24px;
   appearance: none;
-  background: linear-gradient(to right, var(--mint) var(--progress), var(--stroke) var(--progress)) left
-    center/100% 5px no-repeat;
+  background: linear-gradient(to right, var(--mint) var(--progress), var(--stroke) var(--progress))
+    left center/100% 5px no-repeat;
   border-radius: 5px;
 }
 .timeline input::-webkit-slider-thumb {

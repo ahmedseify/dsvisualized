@@ -109,6 +109,24 @@
   max-width: var(--diagram-max-width);
   max-height: var(--diagram-max-height);
 }
+.graph-grid {
+  font: 13px var(--mono);
+  width: 100%;
+  text-align: center;
+}
+.graph-grid td,
+.graph-grid th {
+  padding: 6px;
+  min-width: 28px;
+  border: 1px solid var(--border);
+}
+.graph-grid td {
+  color: var(--muted);
+}
+.graph-grid .filled {
+  background: var(--subtle);
+  color: var(--mint);
+}
 .selected {
   --tone: var(--blue);
 }

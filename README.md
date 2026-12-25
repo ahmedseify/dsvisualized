@@ -19,7 +19,7 @@ Open the local address printed by Vite. The first lesson is Introduction to Arra
 2. Choose an operation and enter the arguments. The diagram previews the input. **Run** starts the operation. **Play** continues a paused trace. Drag the timeline or use the step buttons to inspect individual changes. A successful operation changes the working structure once, on reaching its last step.
 3. Use **C++ Code** to switch between the operation and a complete C++17 program with the current example. Copy either view. In **Memory**, hover over a pointer or focus it with the keyboard to find its target. **Complexity** shows analytical bounds and live counters.
 4. Open **Playground** to edit starting data, generate a random example, clear, restore or switch on predictions. Use **Create** to animate building a structure. **Edit data** replaces the starting example immediately and starts a new undo history. Blank starting values give an empty structure. For a priority queue enter pairs such as `10@2, 20@1, 30@2` in arrival order.
-5. **Compare** runs two traces on one timeline. The shorter trace holds its final frame while the other finishes. **Practice** offers five live challenges and a stack prediction quiz. **Operation history** replays earlier attempts without changing the current example.
+5. **Compare** runs two traces on one timeline. The shorter trace holds its final frame while the other finishes. **Practice** offers six live challenges and a stack prediction quiz. **Operation history** replays earlier attempts without changing the current example.
 
 ### Keyboard
 
@@ -42,6 +42,16 @@ Text and select controls retain their normal keyboard behavior. The timeline als
 - Bounded array stacks and linked stacks, including LIFO queries, overflow and underflow.
 - Simple linear queues, circular queues with synchronized array and ring views, and stable sorted priority queues with changeable priority direction.
 - Binary trees, recursive traversals, breadth-first and depth-first search, binary search trees (BSTs), insertion, deletion, clearing, height, degree, node count and leaf count.
+
+- Undirected, directed and weighted graphs, adjacency matrices and linked lists, editing, vertex degree, neighbor queries, edge counts, reachability, BFS and DFS.
+
+### Graphs from Lecture 7
+
+The Graphs chapter uses the five vertices from slides 24–26. **Undirected Graph** (`#/graph`) stores both directions. **Directed Graph** (`#/digraph`) follows arrows. **Weighted Graph** (`#/weighted`) adds positive integer costs. **Adjacency Lists** (`#/adjacency`) starts with the print operation. Open **Memory** to compare both representations at any step.
+
+In **Create** or **Playground → Edit data**, list single-letter or digit labels, then endpoint pairs. Use up to 16 distinct vertices and 64 edges. For example, `A, B, C, D, AB, BC` leaves D isolated. For the weighted matrix on slide 26, use `A, B, C, D, E, AB:4, BC:2, BD:1, CE:8, DA:5, ED:10`. Weights range from 1 to 999. An empty field creates an empty graph.
+
+Loops count twice toward degree. Parallel edges are separate records. Delete edge removes the first match. Unweighted matrix entries count connections and weighted entries show the lowest cost for each ordered pair. Zero means no edge. BFS and DFS visit only reachable vertices in list order. Reachability uses BFS to find a path with the fewest edges regardless of cost.
 
 ### Trees from Lecture 6
 
@@ -90,6 +100,7 @@ This optional check uses `g++` by default. Set `CXX` to another compatible compi
 | --- | --- |
 | `src/engine/model.ts` | Stable identities, physical slots, pointer values, trace snapshots and counters |
 | `src/engine/run.ts` | Structure dispatch and seeded examples |
+| `src/engine/graphs.ts`, `graphData.ts`, `graphCode.ts` | Graph traces, input and representation helpers, and C++17 generation |
 | `src/engine/*Code.ts` | C++17 source generation and active line markers |
 | `src/engine/arrays.ts`, `lists.ts`, `stacks.ts`, `queues.ts` | Operations, validation, costs and per-step explanations |
 | `src/store.ts` | Live state, playback, history, undo/redo, settings and predictions |

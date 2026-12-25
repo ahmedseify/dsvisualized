@@ -12,6 +12,8 @@ import {
   parseRequest,
 } from '../lessons'
 import { result, run } from '../engine/run'
+import { isGraph } from '../engine/model'
+import { graphHint } from '../engine/graphData'
 import { Code, Guide } from './Inspector'
 import { Compare, Practice, Prediction } from './Activities'
 import { OperationFields } from './Controls'
@@ -159,7 +161,15 @@ function Log() {
       {history.map((e, i) => (
         <button className="choice" key={i} onClick={() => reviewEntry(e)}>
           <span>
-            {describe(e.req)}
+            {isGraph(e.initial.kind)
+              ? e.req.op === 'create'
+                ? 'Create graph ' + e.fields.values
+                : actionLabel(e.action, e.initial.kind) +
+                  [e.req.value, e.req.to, e.req.weight]
+                    .filter((x) => x !== undefined)
+                    .map((x) => ' · ' + x)
+                    .join('')
+              : describe(e.req)}
             <small>
               {byId(e.lesson).name}
               {e.failure && <span className="error"> · {e.failure}</span>}
@@ -190,17 +200,21 @@ function Setup() {
         }
       }}
     >
-      <p>
-        Enter{' '}
-        {live.kind === 'bst'
-          ? 'unique keys in insertion order'
-          : live.kind === 'binary'
-            ? 'level-order values (use null for a missing child)'
-            : live.kind === 'priority'
-              ? 'value@priority pairs in arrival order'
-              : 'values'}{' '}
-        separated by commas. Leave the list blank to start empty. This starts a new undo history.
-      </p>
+      {isGraph(live.kind) ? (
+        <p>{graphHint(live.kind)} This starts a new undo history.</p>
+      ) : (
+        <p>
+          Enter{' '}
+          {live.kind === 'bst'
+            ? 'unique keys in insertion order'
+            : live.kind === 'binary'
+              ? 'level-order values (use null for a missing child)'
+              : live.kind === 'priority'
+                ? 'value@priority pairs in arrival order'
+                : 'values'}{' '}
+          separated by commas. Leave the list blank to start empty. This starts a new undo history.
+        </p>
+      )}
       <OperationFields action="create" kind={live.kind} fields={fields} onChange={set} />
       {issue && (
         <p role="alert" className="error">

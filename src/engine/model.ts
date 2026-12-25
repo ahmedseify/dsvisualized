@@ -12,6 +12,9 @@ export type Kind =
   | 'priority'
   | 'binary'
   | 'bst'
+  | 'graph'
+  | 'digraph'
+  | 'weighted'
 export type DataType = 'int' | 'float' | 'double' | 'char' | 'string'
 export type Op =
   | 'create'
@@ -44,6 +47,19 @@ export type Op =
   | 'height'
   | 'leaves'
   | 'degree'
+  | 'addVertex'
+  | 'removeVertex'
+  | 'addEdge'
+  | 'removeEdge'
+  | 'neighbors'
+  | 'matrix'
+  | 'reachable'
+  | 'dfs'
+export interface Edge {
+  from: string
+  to: string
+  weight: number
+}
 export type Value = number | string
 export interface Item {
   id: number
@@ -56,6 +72,7 @@ export interface Item {
   order?: number
 }
 export interface State {
+  edges?: (Edge & { id: number })[]
   kind: Kind
   type: DataType
   slots: (Item | null)[] // lists in logical order, stacks bottom to top, queues physical order
@@ -72,6 +89,9 @@ export interface State {
   highFirst: boolean // larger priority first
 }
 export interface Request {
+  edges?: Edge[]
+  to?: string
+  weight?: number
   op: Op
   value?: Value
   index?: number // zero-based
@@ -90,6 +110,7 @@ export type Counts = {
 export type Tone = 'selected' | 'examined' | 'inserted' | 'deleted' | 'pointer'
 export type Vars = Record<string, Value | boolean | null>
 export interface Details {
+  activeEdges?: number[]
   vars?: Vars // additional step-specific values. UI automatically adds head,tail,size,capacity,front,rear,top where appropriate
   focus?: number[] // item ids, not indexes
   tone?: Tone
@@ -135,6 +156,7 @@ export const bytes: Record<DataType, number> = { int: 4, float: 4, double: 8, ch
 export function empty(kind: Kind, capacity = 6, type: DataType = 'int', highFirst = true): State {
   return {
     kind,
+    ...(isGraph(kind) ? { edges: [] } : {}),
     capacity,
     type,
     highFirst,
@@ -154,7 +176,10 @@ export function isList(k: Kind) {
   return ['singly', 'doubly', 'circularSingly', 'circularDoubly'].includes(k)
 }
 export function isLinked(k: Kind) {
-  return isList(k) || k === 'linkedStack' || isTree(k)
+  return isList(k) || k === 'linkedStack' || isTree(k) || isGraph(k)
+}
+export function isGraph(k: Kind) {
+  return k === 'graph' || k === 'digraph' || k === 'weighted'
 }
 export function isTree(k: Kind) {
   return k === 'binary' || k === 'bst'

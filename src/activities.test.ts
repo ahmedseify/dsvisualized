@@ -15,6 +15,7 @@ describe('side-by-side comparisons', () => {
     ['enqueue', 'dequeue', 'display', 'isFull'],
     ['dequeue', 'enqueue', 'display', 'peek'],
     ['search', 'insertNode', 'deleteValue', 'inorder', 'height'],
+    ['degree', 'matrix', 'display', 'neighbors', 'bfs'],
   ]
   pairs.forEach((actions, i) =>
     it('runs each equivalent operation for pair ' + (i + 1), () => {
@@ -51,6 +52,7 @@ describe('practice and prediction', () => {
     splice: [{ op: 'insert', index: 2, value: 25 }],
     wrap: [{ op: 'enqueue', value: 60 }],
     successor: [{ op: 'deleteValue', value: 50 }],
+    isolate: [{ op: 'removeEdge', value: 'E', to: 'D' }],
     overflow: [
       { op: 'push', value: 2 },
       { op: 'push', value: 3 },

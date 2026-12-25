@@ -42,7 +42,17 @@ try {
       }
     }
   }
-  const trees = [
+  const sample = example('graph')
+  const graph = run(
+    sample,
+    parseRequest(sample, 'create', { ...fieldsFor(sample, 'create'), values: 'A,B,C,AA,AB,BA,BC' }),
+  ).steps.at(-1).state
+  const cases = [
+    ['parallel edges and loop', graph, { op: 'matrix' }],
+    ['degree with loop', graph, { op: 'degree', value: 'A' }],
+    ['remove first reverse edge', graph, { op: 'removeEdge', value: 'B', to: 'A' }],
+    ['remove incident links', graph, { op: 'removeVertex', value: 'A' }],
+    ['unreachable vertex', seed('digraph', ['A', 'B']), { op: 'reachable', value: 'A', to: 'B' }],
     ['sparse level order', seed('binary', []), { op: 'create', values: [0, 'null', 2, 3] }],
     ['empty height', seed('binary', []), { op: 'height' }],
     ['missing key', seed('bst', [9, 1]), { op: 'search', value: 10 }],
@@ -51,7 +61,7 @@ try {
     ['successor with child', seed('bst', [5, 3, 8, 6, 7]), { op: 'deleteValue', value: 5 }],
     ['escaped keys', seed('binary', ["'", '\\'], 16, 'char'), { op: 'preorder' }],
   ]
-  for (const [name, state, request] of trees) {
+  for (const [name, state, request] of cases) {
     const trace = run(state, request)
     const last = trace.steps.at(-1)
     assert.equal(last.status, 'success', name)
@@ -74,6 +84,7 @@ try {
     )
   }
   const source =
+    '#include <list>\n#include <sstream>\n' +
     '#include <iostream>\n#include <stdexcept>\n#include <string>\n#include <algorithm>\n#include <optional>\n#include <queue>\n#include <initializer_list>\n' +
     programs.map(({ code }, i) => wrap(code, i)).join('\n') +
     '\nint main(){\n' +

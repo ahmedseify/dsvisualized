@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo, useEffect } from 'react'
 import { ArrowRight, Check, Target, Play, X } from 'lucide-react'
 import { useLab, preview, prediction } from '../store'
 import { run, seed, result, example } from '../engine/run'
-import { isTree, type State, type Step, type Op } from '../engine/model'
+import { isTree, isGraph, type State, type Step, type Op } from '../engine/model'
 import { byId, actionLabel, fieldsFor, type Action } from '../lessons'
 import { Canvas } from './Canvas'
 import { Transport, usePlayback } from './Controls'
@@ -40,11 +40,19 @@ const pairs = [
     name: 'Binary Tree vs BST',
     ops: ['search', 'insertNode', 'deleteValue', 'inorder', 'height'],
   },
+  {
+    a: 'graph',
+    b: 'digraph',
+    name: 'Undirected vs Directed',
+    ops: ['degree', 'matrix', 'display', 'neighbors', 'bfs'],
+  },
 ] as const
 export function comparison(index: number, action: Action) {
   const pair = pairs[index]
   return [pair.a, pair.b].map((id) => {
     const lesson = byId(id)
+    if (isGraph(lesson.kind))
+      return { ...preview(example(lesson.kind), id, action), name: lesson.name }
     if (isTree(lesson.kind)) {
       const initial = seed(lesson.kind, [50, 70, 30, 20, 40, 60, 80])
       const fields = fieldsFor(initial, action)
@@ -68,7 +76,11 @@ export function comparison(index: number, action: Action) {
 }
 export function Compare() {
   const [index, choose] = useState(() =>
-    isTree(useLab.getState().live.kind) ? pairs.findIndex((p) => p.b === 'bst') : 0,
+    isGraph(useLab.getState().live.kind)
+      ? pairs.findIndex((p) => p.b === 'digraph')
+      : isTree(useLab.getState().live.kind)
+        ? pairs.findIndex((p) => p.b === 'bst')
+        : 0,
   )
   const [op, change] = useState<Action>(pairs[index].ops[0])
   const [cursor, setCursor] = useState(0)
@@ -227,6 +239,20 @@ interface Task {
 }
 const sequence = (s: State) => s.slots.flatMap((x) => (x ? [x.value] : [])).join(',')
 export const tasks: Task[] = [
+  {
+    id: 'isolate',
+    lesson: 'digraph',
+    title: 'Create a sink',
+    goal: 'Remove the only outgoing edge of E while keeping its incoming edge from C.',
+    action: 'removeEdge',
+    start: () => example('digraph'),
+    check: (s, op, step) =>
+      op === 'removeEdge' &&
+      step.status === 'success' &&
+      s.edges?.length === 5 &&
+      !s.edges.some((e) => e.from === 'E') &&
+      s.edges.some((e) => e.to === 'E' && e.from === 'C'),
+  },
   {
     id: 'build',
     lesson: 'singly',

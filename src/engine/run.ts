@@ -3,9 +3,12 @@ import { lists } from './lists'
 import { queues } from './queues'
 import { stacks } from './stacks'
 import { trees } from './trees'
+import { graphs } from './graphs'
+import { graphExample } from './graphData'
 import {
   empty,
   isTree,
+  isGraph,
   isArray,
   isList,
   isStack,
@@ -18,6 +21,7 @@ import {
 } from './model'
 
 export function run(state: State, request: Request): Trace {
+  if (isGraph(state.kind)) return graphs(state, request)
   if (isTree(state.kind)) return trees(state, request)
   const execute = isList(state.kind)
     ? lists
@@ -44,6 +48,7 @@ export function seed(
   )
 }
 export function example(kind: Kind, type: DataType = 'int') {
+  if (isGraph(kind)) return result(run(empty(kind, 16, 'char'), graphExample(kind)))
   if (isTree(kind)) {
     const values =
       type === 'char'

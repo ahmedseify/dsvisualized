@@ -18,6 +18,8 @@ import {
 } from 'lucide-react'
 import { bytes, isArray, isLinked, isStack, isTree, type DataType } from '../engine/model'
 import { seed } from '../engine/run'
+import { isGraph } from '../engine/model'
+import { vertexOps, pairOps, graphHint } from '../engine/graphData'
 import { switchOrder } from '../engine/queues'
 import { actions, actionLabel, needsIndex, needsValue, type Action, type Fields } from '../lessons'
 import { useLab, randomExample, speeds } from '../store'
@@ -42,16 +44,36 @@ export function OperationFields({
       <input
         autoComplete="off"
         aria-label={label}
-        value={fields[key]}
+        value={fields[key] ?? ''}
         disabled={disabled}
         placeholder={
-          key === 'values' ? (kind === 'priority' ? '10@2, 20@1' : '10, 20, 40') : undefined
+          key === 'values'
+            ? isGraph(kind)
+              ? 'A, B, C'
+              : kind === 'priority'
+                ? '10@2, 20@1'
+                : '10, 20, 40'
+            : undefined
         }
         inputMode={['index', 'capacity', 'priority'].includes(key) ? 'numeric' : 'text'}
         onChange={(e) => onChange({ ...fields, [key]: e.currentTarget.value })}
       />
     </label>
   )
+  if (isGraph(kind))
+    return (
+      <>
+        {action === 'create' && field('values', 'Graph')}
+        {vertexOps.includes(action) && field('value', 'Vertex')}
+        {pairOps.includes(action) && (
+          <>
+            {field('value', 'From')}
+            {field('target', 'To')}
+          </>
+        )}
+        {kind === 'weighted' && action === 'addEdge' && field('priority', 'Weight')}
+      </>
+    )
   return (
     <>
       {action === 'create' && field('values', 'Values')}
@@ -154,6 +176,7 @@ export function Toolbar() {
       {action === 'create' && k === 'priority' && (
         <p className="form-note">Use value@priority in arrival order, separated by commas.</p>
       )}
+      {action === 'create' && isGraph(k) && !error && <p className="form-note">{graphHint(k)}</p>}
       {action === 'create' && isTree(k) && !error && (
         <p className="form-note">
           {k === 'bst'

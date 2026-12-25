@@ -380,6 +380,12 @@
   }
 }
 @media (max-width: 620px) {
+  .workspace .stage:has(.graph-panel) {
+    min-height: 620px;
+  }
+  .workspace .stage:has(.graph-panel):has(.extras) {
+    min-height: 680px;
+  }
   .app {
     --pad: 11px;
   }
