@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { MotionConfig, motion } from 'framer-motion'
 import { Minimize } from 'lucide-react'
+import { Analytics } from '@vercel/analytics/react'
 import { useLab } from './store'
 import { Header, Sidebar, Heading } from './components/Navigation'
 import { Dialogs } from './components/Dialogs'
@@ -112,6 +113,7 @@ export default function App() {
         </div>
         <Dialogs />
       </div>
+      <Analytics />
     </MotionConfig>
   )
 }
